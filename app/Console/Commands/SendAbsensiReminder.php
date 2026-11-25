@@ -51,7 +51,7 @@ class SendAbsensiReminder extends Command
         }
 
         $tokens = DeviceToken::query()
-            ->with('user.employee.officeLocation')
+            ->with(['user.employee.officeLocation', 'user.employee.officeLocations'])
             ->whereHas('user.employee', function ($query) use ($today) {
                 $query->where('is_active', true)
                     ->whereDoesntHave('attendances', fn ($attendance) => $attendance->where('date', $today))
@@ -64,7 +64,7 @@ class SendAbsensiReminder extends Command
             ->filter(function (DeviceToken $deviceToken) use ($now) {
                 $employee = $deviceToken->user?->employee;
 
-                return $employee && AttendanceService::worksOn($employee->officeLocation, $now);
+                return $employee && AttendanceService::employeeWorksOn($employee, $now);
             })
             ->values();
 

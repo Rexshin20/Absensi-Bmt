@@ -9,6 +9,10 @@
         .employee-name { display: block; color: var(--text-primary); font-weight: 500; }
         .employee-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem; }
         .employee-actions form { display: inline-flex; }
+        .location-checklist { display: grid; gap: 0.5rem; max-height: 12rem; overflow-y: auto; border: 1px solid var(--divider); border-radius: 8px; padding: 0.75rem; margin-top: 0.5rem; background: var(--bg-paper); }
+        .location-check { display: flex; align-items: center; gap: 0.5rem; color: var(--text-primary); font-size: 0.875rem; }
+        .location-check input { accent-color: var(--primary-main); width: 1rem; height: 1rem; flex-shrink: 0; }
+        .location-checklist-error { border-color: #d32f2f; }
     </style>
 @endpush
 
@@ -65,7 +69,11 @@
                                 </td>
                                 <td><span class="text-body2">{{ $employee->position?->name ?? '—' }}</span></td>
                                 <td><span class="text-body2">{{ $employee->division?->name ?? '—' }}</span></td>
-                                <td><span class="text-body2">{{ $employee->officeLocation?->name ?? '—' }}</span></td>
+                                <td>
+                                    <span class="text-body2">
+                                        {{ $employee->officeLocations->pluck('name')->join(', ') ?: ($employee->officeLocation?->name ?? '—') }}
+                                    </span>
+                                </td>
                                 <td class="align-center">
                                     @if ($employee->is_active)
                                         <span class="chip chip-sm chip-success">Aktif</span>
@@ -151,17 +159,32 @@
                     </div>
 
                     <div class="grid-item col-12 col-md-6">
+                        @php
+                            $selectedLocationIds = collect((array) old('office_location_ids', $editEmployee?->officeLocations?->pluck('id')->all() ?? []))
+                                ->map(fn ($id) => (string) $id);
+
+                            if ($selectedLocationIds->isEmpty() && $editEmployee?->office_location_id) {
+                                $selectedLocationIds = collect([(string) $editEmployee->office_location_id]);
+                            }
+                        @endphp
                         <div class="form-control">
-                            <select id="office_location_id" name="office_location_id" class="input @error('office_location_id') input-error @enderror">
-                                <option value="">Tanpa lokasi</option>
+                            <label class="form-label-float" style="position: static; transform: none; margin-bottom: 0.25rem;">Lokasi Kantor</label>
+                            <div class="location-checklist @error('office_location_ids') location-checklist-error @enderror @error('office_location_ids.*') location-checklist-error @enderror">
                                 @foreach ($locations as $location)
-                                    <option value="{{ $location->id }}"
-                                        @selected((string) old('office_location_id', $editEmployee->office_location_id ?? '') === (string) $location->id)>
-                                        {{ $location->name }}
-                                    </option>
+                                    <label class="location-check">
+                                        <input type="checkbox" name="office_location_ids[]" value="{{ $location->id }}"
+                                            @checked($selectedLocationIds->contains((string) $location->id))>
+                                        <span>{{ $location->name }}</span>
+                                    </label>
                                 @endforeach
-                            </select>
-                            <label class="form-label-float" for="office_location_id">Lokasi Kantor</label>
+                            </div>
+                            @error('office_location_ids')
+                                <span class="text-caption" style="color: #d32f2f;">{{ $message }}</span>
+                            @enderror
+                            @error('office_location_ids.*')
+                                <span class="text-caption" style="color: #d32f2f;">{{ $message }}</span>
+                            @enderror
+                            <span class="text-caption">Bisa pilih lebih dari satu lokasi tempat santri dapat absen.</span>
                         </div>
                     </div>
 

@@ -23,10 +23,10 @@ class PageController extends Controller
         $lateCount = (clone $todayAttendances)->where('status', 'late')->count();
         $checkedInCount = $presentCount + $lateCount;
         $expectedToday = Employee::query()
-            ->with('officeLocation:id,work_days')
+            ->with(['officeLocation:id,work_days', 'officeLocations:id,work_days'])
             ->where('is_active', true)
             ->get()
-            ->filter(fn (Employee $employee) => AttendanceService::worksOn($employee->officeLocation, now()))
+            ->filter(fn (Employee $employee) => AttendanceService::employeeWorksOn($employee, now()))
             ->count();
         $missingCount = max(0, $expectedToday - $checkedInCount);
         $latestAttendances = (clone $todayAttendances)

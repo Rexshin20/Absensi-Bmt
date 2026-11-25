@@ -14,10 +14,10 @@ class EmployeeController extends Controller
 {
     public function index(Request $request): View
     {
-        $employees = Employee::with(['position', 'division', 'officeLocation'])->orderBy('name')->get();
+        $employees = Employee::with(['position', 'division', 'officeLocation', 'officeLocations'])->orderBy('name')->get();
 
         $editEmployee = $request->filled('edit')
-            ? Employee::findOrFail($request->integer('edit'))
+            ? Employee::with('officeLocations')->findOrFail($request->integer('edit'))
             : null;
 
         $positions = Position::orderBy('name')->get();
@@ -29,7 +29,14 @@ class EmployeeController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        Employee::create($this->validated($request));
+        $data = $this->validated($request);
+        $locationIds = $this->locationIds($data);
+
+        unset($data['office_location_ids']);
+        $data['office_location_id'] = $locationIds->first();
+
+        $employee = Employee::create($data);
+        $employee->officeLocations()->sync($locationIds->all());
 
         return redirect()
             ->route('employees.index')
@@ -38,7 +45,16 @@ class EmployeeController extends Controller
 
     public function update(Request $request, Employee $employee): RedirectResponse
     {
-        $employee->update($this->validated($request));
+        $data = $this->validated($request);
+        $locationIds = $this->locationIds($data);
+
+        unset($data['office_location_ids']);
+        $data['office_location_id'] = $locationIds->contains($employee->office_location_id)
+            ? $employee->office_location_id
+            : $locationIds->first();
+
+        $employee->update($data);
+        $employee->officeLocations()->sync($locationIds->all());
 
         return redirect()
             ->route('employees.index')
@@ -61,6 +77,8 @@ class EmployeeController extends Controller
             'position_id' => ['nullable', 'integer', 'exists:positions,id'],
             'division_id' => ['nullable', 'integer', 'exists:divisions,id'],
             'office_location_id' => ['nullable', 'integer', 'exists:office_locations,id'],
+            'office_location_ids' => ['nullable', 'array'],
+            'office_location_ids.*' => ['integer', 'exists:office_locations,id'],
             'phone' => ['nullable', 'string', 'max:20'],
             'join_date' => ['nullable', 'date'],
             'is_active' => ['nullable', 'boolean'],
@@ -70,6 +88,8 @@ class EmployeeController extends Controller
             'position_id.exists' => 'Jabatan tidak ditemukan.',
             'division_id.exists' => 'Divisi tidak ditemukan.',
             'office_location_id.exists' => 'Lokasi kantor tidak ditemukan.',
+            'office_location_ids.array' => 'Daftar lokasi kantor tidak valid.',
+            'office_location_ids.*.exists' => 'Salah satu lokasi kantor tidak ditemukan.',
             'phone.max' => 'No. HP maksimal 20 karakter.',
             'join_date.date' => 'Tanggal masuk tidak valid.',
             'is_active.boolean' => 'Status tidak valid.',
@@ -78,5 +98,20 @@ class EmployeeController extends Controller
         $data['is_active'] = $request->boolean('is_active');
 
         return $data;
+    }
+
+    private function locationIds(array $data): \Illuminate\Support\Collection
+    {
+        $ids = collect($data['office_location_ids'] ?? [])
+            ->filter(fn ($id) => $id !== null && $id !== '')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        if ($ids->isEmpty() && ! empty($data['office_location_id'])) {
+            $ids = collect([(int) $data['office_location_id']]);
+        }
+
+        return $ids;
     }
 }

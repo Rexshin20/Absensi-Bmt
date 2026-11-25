@@ -27,7 +27,7 @@
         ],
         ['section' => 'Master Data'],
         [
-            'title' => 'Karyawan',
+            'title' => 'Santri',
             'icon' => 'AccountMultipleOutline',
             'path' => '/master/karyawan',
             'route' => 'employees.index',

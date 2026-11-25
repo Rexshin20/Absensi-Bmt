@@ -92,10 +92,11 @@
             <thead>
                 <tr>
                     <th rowspan="2" style="width: 7%;">No.</th>
-                    <th rowspan="2" class="name" style="width: 28%;">Nama Karyawan</th>
+                    <th rowspan="2" class="name" style="width: 28%;">Nama Santri</th>
                     <th colspan="2">Masuk</th>
                     <th rowspan="2" style="width: 12%;">Tidak Masuk</th>
-                    <th rowspan="2" class="name" style="width: 35%;">Keterangan</th>
+                    <th rowspan="2" style="width: 14%;">Uang Perhari</th>
+                    <th rowspan="2" class="name" style="width: 28%;">Keterangan</th>
                 </tr>
                 <tr>
                     <th style="width: 9%;">Tepat Waktu</th>
@@ -110,6 +111,7 @@
                         <td class="center">{{ $row['present'] }}</td>
                         <td class="center">{{ $row['late'] }}</td>
                         <td class="center">{{ $row['absent'] }}</td>
+                        <td class="center">{{ number_format($row['uang_perhari'], 0, ',', '.') }}</td>
                         <td class="note">{{ $row['note'] }}</td>
                     </tr>
                 @endforeach

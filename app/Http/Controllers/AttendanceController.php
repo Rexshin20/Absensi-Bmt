@@ -49,9 +49,14 @@ class AttendanceController extends Controller
             ->orderBy('check_in_time')
             ->get();
 
-        $employeesQuery = Employee::with('officeLocation')
+        $employeesQuery = Employee::with(['officeLocation', 'officeLocations'])
             ->where('is_active', true)
-            ->when($locationId, fn ($query) => $query->where('office_location_id', $locationId));
+            ->when($locationId, function ($query) use ($locationId) {
+                $query->where(function ($query) use ($locationId) {
+                    $query->where('office_location_id', $locationId)
+                        ->orWhereHas('officeLocations', fn ($query) => $query->where('office_locations.id', $locationId));
+                });
+            });
         $employees = (clone $employeesQuery)->orderBy('name')->get();
 
         $activeCount = $employeesQuery->count();
@@ -95,7 +100,7 @@ class AttendanceController extends Controller
             'longitude.numeric' => 'Koordinat lokasi tidak valid.',
         ]);
 
-        $employee = Employee::with('officeLocation')->findOrFail($validated['employee_id']);
+        $employee = Employee::with(['officeLocation', 'officeLocations'])->findOrFail($validated['employee_id']);
 
         try {
             $attendance = $this->attendanceService->checkIn(

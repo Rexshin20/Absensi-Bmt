@@ -67,7 +67,13 @@ class AttendanceRecapService
 
         $employees = Employee::query()
             ->where('is_active', true)
-            ->when($locationId, fn ($query) => $query->where('office_location_id', $locationId))
+            ->with('officeLocations')
+            ->when($locationId, function ($query) use ($locationId) {
+                $query->where(function ($query) use ($locationId) {
+                    $query->where('office_location_id', $locationId)
+                        ->orWhereHas('officeLocations', fn ($query) => $query->where('office_locations.id', $locationId));
+                });
+            })
             ->orderBy('name')
             ->get();
 
@@ -113,6 +119,8 @@ class AttendanceRecapService
                 $leaveDays = 0;
                 $leaveDetails = [];
 
+                $cutiOccurrences = 0;
+
                 foreach ($leaves->get($employee->id, collect()) as $leave) {
                     $days = WorkingDayCalculator::count(
                         $leave->start_date->max($from),
@@ -124,6 +132,10 @@ class AttendanceRecapService
                         $name = $leave->leaveType?->name ?? 'Izin';
                         $leaveDetails[$name] = ($leaveDetails[$name] ?? 0) + $days;
                         $leaveDays += $days;
+
+                        if (str_contains(mb_strtolower($name), 'cuti')) {
+                            $cutiOccurrences++;
+                        }
                     }
                 }
 
@@ -143,12 +155,25 @@ class AttendanceRecapService
                     $note = $notes === [] ? 'tanpa keterangan '.$absent.' hari' : implode(', ', $notes);
                 }
 
+                $dailyMoney = 5000;
+                $extraCutiPenalty = max(0, $cutiOccurrences - 1) * $dailyMoney;
+                $allowance = ($workDays * $dailyMoney)
+                    - ($late * $dailyMoney)
+                    - ($unexplained * $dailyMoney)
+                    - $extraCutiPenalty;
+
                 $rows[] = [
                     'no' => $index + 1,
                     'name' => $employee->name,
                     'present' => $present,
                     'late' => $late,
                     'absent' => $absent,
+                    'uang_perhari' => $allowance,
+                    'uangPerHari' => $allowance,
+                    'allowance' => $allowance,
+                    'daily_allowance' => $allowance,
+                    'money' => $allowance,
+                    'total_allowance' => $allowance,
                     'note' => $note,
                 ];
             }
@@ -175,16 +200,20 @@ class AttendanceRecapService
         $groups = [];
 
         foreach (OfficeLocation::orderBy('id')->get() as $office) {
-            $members = $employees->filter(
-                fn ($employee) => (string) $employee->office_location_id === (string) $office->id
-            );
+            $members = $employees->filter(function ($employee) use ($office) {
+                $primaryId = $employee->office_location_id ?? $employee->officeLocations->first()?->id;
+
+                return (string) $primaryId === (string) $office->id;
+            });
 
             if ($members->isNotEmpty()) {
                 $groups[] = ['label' => $office->name, 'office' => $office, 'members' => $members];
             }
         }
 
-        $withoutOffice = $employees->filter(fn ($employee) => $employee->office_location_id === null);
+        $withoutOffice = $employees->filter(
+            fn ($employee) => $employee->office_location_id === null && $employee->officeLocations->isEmpty()
+        );
 
         if ($withoutOffice->isNotEmpty()) {
             $groups[] = ['label' => 'Tanpa lokasi kantor', 'office' => null, 'members' => $withoutOffice];

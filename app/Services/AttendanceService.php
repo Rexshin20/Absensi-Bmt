@@ -50,6 +50,25 @@ class AttendanceService
         return in_array((int) $date->isoWeekday(), self::workDays($location), true);
     }
 
+    public static function employeeWorksOn(Employee $employee, CarbonInterface $date): bool
+    {
+        return $employee->allowedOfficeLocations()->contains(
+            fn (OfficeLocation $location) => self::worksOn($location, $date)
+        );
+    }
+
+    public static function employeeWorkDays(Employee $employee): array
+    {
+        $days = $employee->allowedOfficeLocations()
+            ->flatMap(fn (OfficeLocation $location) => self::workDays($location))
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+
+        return $days === [] ? self::workDays() : $days;
+    }
+
     public function checkIn(
         Employee $employee,
         float $latitude,
@@ -64,10 +83,12 @@ class AttendanceService
             throw new CheckInFailed('Karyawan ini sudah tidak aktif.');
         }
 
-        $location = $employee->officeLocation;
+        $locations = $employee->allowedOfficeLocations()
+            ->filter(fn (OfficeLocation $location) => $location->latitude !== null && $location->longitude !== null)
+            ->values();
 
-        if (! in_array((int) $at->isoWeekday(), self::workDays($location), true)) {
-            throw new CheckInFailed(self::DAY_NAMES[(int) $at->isoWeekday()] . ' adalah hari libur kantor.');
+        if ($locations->isEmpty()) {
+            throw new CheckInFailed('Lokasi kantor ' . $employee->name . ' belum diatur. Hubungi admin.');
         }
 
         $holiday = Holiday::where('start_date', '<=', $date)
@@ -84,25 +105,49 @@ class AttendanceService
             throw new CheckInFailed($employee->name . ' sudah absen hari ini.');
         }
 
-        if (! $location || $location->latitude === null || $location->longitude === null) {
-            throw new CheckInFailed('Lokasi kantor ' . $employee->name . ' belum diatur. Hubungi admin.');
-        }
-
-        $distance = self::distanceInMeters(
-            $latitude,
-            $longitude,
-            (float) $location->latitude,
-            (float) $location->longitude
+        $today = (int) $at->isoWeekday();
+        $workingLocations = $locations->filter(
+            fn (OfficeLocation $location) => in_array($today, self::workDays($location), true)
         );
 
-        if ($distance > (int) $location->radius_m) {
+        if ($workingLocations->isEmpty()) {
+            throw new CheckInFailed(self::DAY_NAMES[$today] . ' adalah hari libur kantor.');
+        }
+
+        $nearest = null;
+        $nearestDistance = INF;
+        $matched = null;
+        $matchedDistance = INF;
+
+        foreach ($workingLocations as $candidate) {
+            $candidateDistance = self::distanceInMeters(
+                $latitude,
+                $longitude,
+                (float) $candidate->latitude,
+                (float) $candidate->longitude
+            );
+
+            if ($candidateDistance < $nearestDistance) {
+                $nearest = $candidate;
+                $nearestDistance = $candidateDistance;
+            }
+
+            if ($candidateDistance <= (int) $candidate->radius_m && $candidateDistance < $matchedDistance) {
+                $matched = $candidate;
+                $matchedDistance = $candidateDistance;
+            }
+        }
+
+        if (! $matched || ! $nearest) {
             throw new CheckInFailed(sprintf(
-                'Absen ditolak: %s m dari titik kantor, maksimal %s m.',
-                number_format($distance, 0, ',', '.'),
-                number_format((int) $location->radius_m, 0, ',', '.')
+                'Absen ditolak: %s m dari titik kantor terdekat, maksimal %s m.',
+                number_format($nearestDistance, 0, ',', '.'),
+                number_format((int) $nearest->radius_m, 0, ',', '.')
             ));
         }
 
+        $location = $matched;
+        $distance = $matchedDistance;
         $workStart = self::workStart($location);
 
         return Attendance::create([

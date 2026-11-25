@@ -113,6 +113,9 @@
                     <noscript><button type="submit" class="btn btn-outlined btn-sm">Lihat</button></noscript>
                 </form>
                 <div class="date-actions">
+                    <button type="button" class="btn btn-outlined" data-modal-open="proof-modal">
+                        <x-icon name="ImageMultipleOutline" size="18" class="mr-1" /> Buat Bukti Absensi
+                    </button>
                     <button type="button" class="btn btn-outlined" data-modal-open="recap-modal">
                         <x-icon name="FileChartOutline" size="18" class="mr-1" /> Buat Rekap Bulanan
                     </button>
@@ -241,9 +244,14 @@
                         @foreach ($employees as $employee)
                             <option value="{{ $employee->id }}"
                                 @selected((string) old('employee_id') === (string) $employee->id)>
+                                @php
+                                    $employeeLocations = $employee->officeLocations->isNotEmpty()
+                                        ? $employee->officeLocations
+                                        : collect([$employee->officeLocation])->filter();
+                                @endphp
                                 {{ $employee->name }}
-                                @if ($employee->officeLocation)
-                                    — {{ $employee->officeLocation->name }} (max {{ $employee->officeLocation->radius_m }} m)
+                                @if ($employeeLocations->isNotEmpty())
+                                    — {{ $employeeLocations->pluck('name')->join(', ') }}
                                 @else
                                     — tanpa lokasi kantor
                                 @endif
@@ -300,6 +308,44 @@
         <div class="modal-actions">
             <button type="button" class="btn btn-text" data-modal-close>Batal</button>
             <button type="button" class="btn btn-contained" id="recap-download">Unduh Rekap</button>
+        </div>
+    </x-crud-modal>
+
+    {{-- Modal bukti absensi bulanan --}}
+    <x-crud-modal id="proof-modal"
+                  title="Buat Bukti Absensi"
+                  subheader="Pilih bulan dan tahun, lalu unduh bukti absensi satu bulan penuh beserta fotonya.">
+        <div class="modal-content">
+            <div class="recap-fields">
+                <div class="form-control">
+                    <select id="proof-month" class="input">
+                        @foreach ($recapMonths[now()->year] ?? [] as $monthNumber)
+                            <option value="{{ $monthNumber }}" @selected($monthNumber === (int) now()->month)>{{ $recapMonthNames[$monthNumber - 1] }}</option>
+                        @endforeach
+                    </select>
+                    <label class="form-label-float" for="proof-month">Bulan</label>
+                </div>
+                <div class="form-control">
+                    <select id="proof-year" class="input">
+                        @foreach ($recapYears as $year)
+                            <option value="{{ $year }}" @selected($year === (int) now()->year)>{{ $year }}</option>
+                        @endforeach
+                    </select>
+                    <label class="form-label-float" for="proof-year">Tahun</label>
+                </div>
+            </div>
+            <div class="form-control" style="margin-top: 1rem;">
+                <select id="proof-format" class="input">
+                    <option value="pdf">PDF (.pdf)</option>
+                </select>
+                <label class="form-label-float" for="proof-format">Format file</label>
+            </div>
+            <p class="geo-status">Lokasi: {{ $selectedLocation?->name ?? 'Semua lokasi kantor' }}</p>
+            <p class="geo-status">File berisi rekap bukti absensi satu bulan penuh dengan foto asli setiap hari absen.</p>
+        </div>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-text" data-modal-close>Batal</button>
+            <button type="button" class="btn btn-contained" id="proof-download">Unduh Bukti Absensi</button>
         </div>
     </x-crud-modal>
 
@@ -439,6 +485,32 @@
                 var url = new URL(@json(route('attendances.recap.export', ['format' => '__format__'])), window.location.origin);
                 url.pathname = url.pathname.replace('__format__', document.getElementById('recap-format').value);
                 url.searchParams.set('month', recapYear.value + '-' + String(recapMonth.value).padStart(2, '0'));
+                @if ($locationId)
+                    url.searchParams.set('location_id', @json((string) $locationId));
+                @endif
+                window.location.href = url.toString();
+            });
+
+            var proofMonth = document.getElementById('proof-month');
+            var proofYear = document.getElementById('proof-year');
+
+            proofYear.addEventListener('change', function () {
+                var options = recapMonths[proofYear.value] || [];
+
+                proofMonth.innerHTML = '';
+
+                options.forEach(function (monthNumber) {
+                    var option = document.createElement('option');
+                    option.value = monthNumber;
+                    option.textContent = recapMonthNames[monthNumber - 1];
+                    proofMonth.appendChild(option);
+                });
+            });
+
+            var proofDownload = document.getElementById('proof-download');
+            proofDownload.addEventListener('click', function () {
+                var url = new URL(@json(route('attendances.proof.export')), window.location.origin);
+                url.searchParams.set('month', proofYear.value + '-' + String(proofMonth.value).padStart(2, '0'));
                 @if ($locationId)
                     url.searchParams.set('location_id', @json((string) $locationId));
                 @endif

@@ -93,9 +93,10 @@
                                 <thead>
                                     <tr>
                                         <th rowspan="2" style="width: 3.5rem;">No.</th>
-                                        <th rowspan="2" class="recap-name">Nama Karyawan</th>
+                                        <th rowspan="2" class="recap-name">Nama Santri</th>
                                         <th colspan="2">Masuk</th>
                                         <th rowspan="2">Tidak Masuk</th>
+                                        <th rowspan="2">Uang Perhari</th>
                                         <th rowspan="2" class="recap-name">Keterangan</th>
                                     </tr>
                                     <tr>
@@ -111,6 +112,7 @@
                                             <td class="recap-number">{{ $row['present'] }}</td>
                                             <td class="recap-number">{{ $row['late'] }}</td>
                                             <td class="recap-number recap-absent {{ $row['absent'] > 0 ? 'is-filled' : '' }}">{{ $row['absent'] }}</td>
+                                            <td class="recap-number">{{ number_format($row['uang_perhari'], 0, ',', '.') }}</td>
                                             <td class="recap-note">{{ $row['note'] }}</td>
                                         </tr>
                                     @endforeach

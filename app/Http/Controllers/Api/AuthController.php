@@ -31,7 +31,7 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $user->load('employee.officeLocation', 'employee.position', 'employee.division');
+        $user->load('employee.officeLocation', 'employee.officeLocations', 'employee.position', 'employee.division');
 
         if (! $user->employee) {
             return response()->json([
@@ -56,7 +56,7 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        $user = $request->user()->load('employee.officeLocation', 'employee.position', 'employee.division');
+        $user = $request->user()->load('employee.officeLocation', 'employee.officeLocations', 'employee.position', 'employee.division');
         $employee = $user->employee;
 
         $today = Attendance::where('employee_id', $employee?->id)
@@ -66,7 +66,9 @@ class AuthController extends Controller
         return response()->json([
             'user' => $this->userPayload($user),
             'work_start' => AttendanceService::workStart($employee?->officeLocation),
-            'work_days' => AttendanceService::workDays($employee?->officeLocation),
+            'work_days' => $employee
+                ? AttendanceService::employeeWorkDays($employee)
+                : AttendanceService::workDays(),
             'today' => $today ? [
                 'date' => $today->date->format('Y-m-d'),
                 'check_in_time' => $today->check_in_time->format('H:i'),

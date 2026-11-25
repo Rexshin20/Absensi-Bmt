@@ -4,7 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class Employee extends Model
 {
@@ -36,6 +38,24 @@ class Employee extends Model
     public function officeLocation(): BelongsTo
     {
         return $this->belongsTo(OfficeLocation::class);
+    }
+
+    public function officeLocations(): BelongsToMany
+    {
+        return $this->belongsToMany(OfficeLocation::class, 'employee_office_location')->withTimestamps();
+    }
+
+    public function allowedOfficeLocations(): Collection
+    {
+        $locations = $this->relationLoaded('officeLocations')
+            ? $this->officeLocations
+            : $this->officeLocations()->get();
+
+        if ($locations->isNotEmpty()) {
+            return $locations;
+        }
+
+        return $this->officeLocation ? collect([$this->officeLocation]) : collect();
     }
 
     public function attendances(): HasMany

@@ -1,0 +1,231 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Attendance;
+use App\Models\OfficeLocation;
+use App\Services\AttendanceRecapService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+
+class AttendanceProofReportController extends Controller
+{
+    private const MONTHS = [
+        1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ];
+
+    private const DAY_NAMES = [
+        1 => 'Senin',
+        2 => 'Selasa',
+        3 => 'Rabu',
+        4 => 'Kamis',
+        5 => 'Jumat',
+        6 => 'Sabtu',
+        7 => 'Minggu',
+    ];
+
+    public function index(Request $request): View
+    {
+        return view('attendances.proof', $this->build($request) + [
+            'officeLocations' => OfficeLocation::orderBy('name')->get(),
+        ] + AttendanceRecapService::periodOptions());
+    }
+
+    public function export(Request $request)
+    {
+        $report = $this->build($request, true);
+
+        $pdf = Pdf::loadView('attendances.proof-pdf', $report)
+            ->setPaper('a4', 'portrait');
+
+        return $pdf->download('laporan-bukti-absensi-'.$report['month'].'.pdf');
+    }
+
+    private function build(Request $request, bool $embedPhotos = false): array
+    {
+        $validated = $request->validate([
+            'month' => ['nullable', 'regex:/^\d{4}-\d{2}$/'],
+            'location_id' => ['nullable', 'integer', 'exists:office_locations,id'],
+        ], [
+            'month.regex' => 'Format bulan tidak valid.',
+            'location_id.exists' => 'Lokasi kantor tidak ditemukan.',
+        ]);
+
+        $month = $validated['month'] ?? now()->format('Y-m');
+        $start = Carbon::createFromFormat('Y-m-d', $month.'-01')->startOfMonth();
+        $end = $start->copy()->endOfMonth();
+
+        $today = Carbon::today();
+        $cutoffLabel = null;
+
+        if ($start->gt($today)) {
+            $end = $start->copy()->subDay();
+            $cutoffLabel = 'belum berjalan';
+        } elseif ($end->gt($today)) {
+            $end = $today->copy();
+            $cutoffLabel = 's.d. '.$today->format('d/m/Y');
+        }
+
+        $locationId = isset($validated['location_id']) ? (int) $validated['location_id'] : null;
+        $office = $locationId ? OfficeLocation::find($locationId) : null;
+
+        $attendances = Attendance::with(['employee.position', 'employee.division', 'employee.officeLocation', 'officeLocation'])
+            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+            ->when($locationId, fn ($query) => $query->where('office_location_id', $locationId))
+            ->orderBy('date')
+            ->orderBy('check_in_time')
+            ->get();
+
+        $rows = [];
+        $summary = [
+            'records' => 0,
+            'with_photo' => 0,
+            'without_photo' => 0,
+            'present' => 0,
+            'late' => 0,
+        ];
+
+        foreach ($attendances as $attendance) {
+            $employee = $attendance->employee;
+
+            if (! $employee) {
+                continue;
+            }
+
+            $hasPhoto = (bool) $attendance->photo_path;
+
+            $rows[] = [
+                'employee_id' => $employee->id,
+                'name' => $employee->name,
+                'position' => $employee->position?->name ?? 'Tanpa jabatan',
+                'division' => $employee->division?->name,
+                'office' => $employee->officeLocation?->name ?? $attendance->officeLocation?->name ?? '—',
+                'date' => $attendance->date->format('Y-m-d'),
+                'date_label' => self::DAY_NAMES[$attendance->date->isoWeekday()].', '.$attendance->date->format('d/m/Y'),
+                'time' => $attendance->check_in_time->format('H:i'),
+                'status' => $attendance->statusLabel(),
+                'status_key' => $attendance->status,
+                'source' => $attendance->sourceLabel(),
+                'location' => $attendance->officeLocation?->name ?? '—',
+                'distance' => number_format($attendance->distance_m, 0, ',', '.'),
+                'coordinates' => number_format($attendance->latitude, 7, '.', ',')
+                    .', '.number_format($attendance->longitude, 7, '.', ','),
+                'photo_url' => $attendance->photoUrl(),
+                'photo_data' => $embedPhotos ? $this->photoDataUri($attendance) : null,
+            ];
+
+            $summary['records']++;
+            $summary['with_photo'] += $hasPhoto ? 1 : 0;
+            $summary['present'] += $attendance->status === 'present' ? 1 : 0;
+            $summary['late'] += $attendance->status === 'late' ? 1 : 0;
+        }
+
+        $summary['without_photo'] = $summary['records'] - $summary['with_photo'];
+
+        usort($rows, function ($a, $b) {
+            return strcasecmp($a['name'], $b['name']) ?: strcmp($a['date'], $b['date']);
+        });
+
+        $groups = [];
+
+        foreach ($rows as $row) {
+            $id = $row['employee_id'];
+
+            if (! isset($groups[$id])) {
+                $groups[$id] = [
+                    'name' => $row['name'],
+                    'position' => $row['position'],
+                    'division' => $row['division'],
+                    'office' => $row['office'],
+                    'locations' => [],
+                    'records' => [],
+                    'present' => 0,
+                    'late' => 0,
+                    'with_photo' => 0,
+                    'without_photo' => 0,
+                ];
+            }
+
+            $groups[$id]['records'][] = $row;
+
+            if ($row['location'] !== '—') {
+                $groups[$id]['locations'][$row['location']] = true;
+            }
+
+            $groups[$id][$row['status_key'] === 'late' ? 'late' : 'present']++;
+            $groups[$id][$row['photo_url'] ? 'with_photo' : 'without_photo']++;
+        }
+
+        foreach ($groups as &$group) {
+            if ($group['locations'] !== []) {
+                $group['office'] = implode(', ', array_keys($group['locations']));
+            }
+
+            unset($group['locations']);
+        }
+        unset($group);
+
+        return [
+            'month' => $month,
+            'periodLabel' => self::MONTHS[(int) $start->month].' '.$start->year,
+            'officeLabel' => $office?->name ?? 'Semua lokasi kantor',
+            'locationId' => $locationId,
+            'cutoffLabel' => $cutoffLabel,
+            'groups' => array_values($groups),
+            'summary' => $summary,
+            'generatedAt' => now()->format('d/m/Y H:i'),
+        ];
+    }
+
+    private function photoDataUri(Attendance $attendance): ?string
+    {
+        if (! $attendance->photo_path) {
+            return null;
+        }
+
+        $disk = Storage::disk('local');
+
+        if (! $disk->exists($attendance->photo_path)) {
+            return null;
+        }
+
+        $bytes = $disk->get($attendance->photo_path);
+
+        if (extension_loaded('gd')) {
+            $image = @imagecreatefromstring($bytes);
+
+            if ($image) {
+                $width = imagesx($image);
+                $height = imagesy($image);
+                $maxWidth = 320;
+
+                if ($width > $maxWidth) {
+                    $canvas = imagescale(
+                        $image,
+                        $maxWidth,
+                        (int) round($height * $maxWidth / $width)
+                    );
+
+                    if ($canvas) {
+                        ob_start();
+                        imagejpeg($canvas, null, 65);
+                        $bytes = ob_get_clean();
+                        imagedestroy($canvas);
+                    }
+                } else {
+                    ob_start();
+                    imagejpeg($image, null, 70);
+                    $bytes = ob_get_clean();
+                }
+
+                imagedestroy($image);
+            }
+        }
+
+        return 'data:image/jpeg;base64,'.base64_encode($bytes);
+    }
+}

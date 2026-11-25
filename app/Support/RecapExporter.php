@@ -38,11 +38,11 @@ class RecapExporter
             foreach ($report['groups'] as $group) {
                 fwrite($out, "\r\n");
                 fputcsv($out, [$group['label']], ';');
-                fputcsv($out, ['No', 'Nama Karyawan', 'Masuk Tepat Waktu', 'Masuk Terlambat', 'Tidak Masuk', 'Keterangan'], ';');
+                fputcsv($out, ['No', 'Nama Santri', 'Masuk Tepat Waktu', 'Masuk Terlambat', 'Tidak Masuk', 'Uang Perhari', 'Keterangan'], ';');
 
                 foreach ($group['rows'] as $row) {
                     fputcsv($out, [
-                        $row['no'], $row['name'], $row['present'], $row['late'], $row['absent'], $row['note'],
+                        $row['no'], $row['name'], $row['present'], $row['late'], $row['absent'], $row['uang_perhari'], $row['note'],
                     ], ';');
                 }
             }
@@ -62,7 +62,8 @@ class RecapExporter
         $options->setColumnWidth(17, 3);
         $options->setColumnWidth(17, 4);
         $options->setColumnWidth(13, 5);
-        $options->setColumnWidth(38, 6);
+        $options->setColumnWidth(15, 6);
+        $options->setColumnWidth(38, 7);
         $options->setPageSetup(new PageSetup(PageOrientation::PORTRAIT, PaperSize::A4, 0, 1));
         $options->setPageMargin(new PageMargin());
         // OpenSpout tidak meng-escape header/footer, jadi &P dan &N harus ditulis sebagai entitas XML.
@@ -136,9 +137,10 @@ class RecapExporter
 
         $row = 1;
 
-        $options->mergeCells(0, $row, 5, $row);
+        $options->mergeCells(0, $row, 6, $row);
         $writer->addRow((new Row([
             Cell::fromValue('REKAP ABSENSI BULANAN', $titleStyle),
+            Cell::fromValue(null, $titleStyle),
             Cell::fromValue(null, $titleStyle),
             Cell::fromValue(null, $titleStyle),
             Cell::fromValue(null, $titleStyle),
@@ -149,10 +151,11 @@ class RecapExporter
 
         $periodText = $report['periodLabel'].($report['cutoffLabel'] ? ' ('.$report['cutoffLabel'].')' : '');
 
-        $options->mergeCells(1, $row, 5, $row);
+        $options->mergeCells(1, $row, 6, $row);
         $writer->addRow((new Row([
             Cell::fromValue('Periode', $labelStyle),
             Cell::fromValue($periodText, $valueStyle),
+            Cell::fromValue(null, $valueStyle),
             Cell::fromValue(null, $valueStyle),
             Cell::fromValue(null, $valueStyle),
             Cell::fromValue(null, $valueStyle),
@@ -164,9 +167,10 @@ class RecapExporter
         $row++;
 
         foreach ($report['groups'] as $group) {
-            $options->mergeCells(0, $row, 5, $row);
+            $options->mergeCells(0, $row, 6, $row);
             $writer->addRow((new Row([
                 Cell::fromValue($group['label'], $officeStyle),
+                Cell::fromValue(null, $officeStyle),
                 Cell::fromValue(null, $officeStyle),
                 Cell::fromValue(null, $officeStyle),
                 Cell::fromValue(null, $officeStyle),
@@ -180,13 +184,15 @@ class RecapExporter
             $options->mergeCells(2, $row, 3, $row);
             $options->mergeCells(4, $row, 4, $row + 1);
             $options->mergeCells(5, $row, 5, $row + 1);
+            $options->mergeCells(6, $row, 6, $row + 1);
 
             $writer->addRow((new Row([
                 Cell::fromValue('No', $headerStyle),
-                Cell::fromValue('Nama Karyawan', $headerStyle),
+                Cell::fromValue('Nama Santri', $headerStyle),
                 Cell::fromValue('Masuk', $headerStyle),
                 Cell::fromValue(null, $headerStyle),
                 Cell::fromValue('Tidak Masuk', $headerStyle),
+                Cell::fromValue('Uang Perhari', $headerStyle),
                 Cell::fromValue('Keterangan', $headerStyle),
             ]))->setHeight(20));
 
@@ -195,6 +201,7 @@ class RecapExporter
                 Cell::fromValue(null, $headerStyle),
                 Cell::fromValue('Tepat Waktu', $headerStyle),
                 Cell::fromValue('Terlambat', $headerStyle),
+                Cell::fromValue(null, $headerStyle),
                 Cell::fromValue(null, $headerStyle),
                 Cell::fromValue(null, $headerStyle),
             ]))->setHeight(22));
@@ -207,6 +214,7 @@ class RecapExporter
                     Cell::fromValue($data['present'], $centerStyle),
                     Cell::fromValue($data['late'], $centerStyle),
                     Cell::fromValue($data['absent'], $centerStyle),
+                    Cell::fromValue($data['uang_perhari'], $centerStyle),
                     Cell::fromValue($data['note'], $noteStyle),
                 ]))->setHeight(20));
                 $row++;
@@ -216,9 +224,10 @@ class RecapExporter
             $row++;
         }
 
-        $options->mergeCells(0, $row, 5, $row);
+        $options->mergeCells(0, $row, 6, $row);
         $writer->addRow(new Row([
             Cell::fromValue('Dicetak '.$report['generatedAt'].' WIB · BMT Cinde Barokah', $footerStyle),
+            Cell::fromValue(null, $footerStyle),
             Cell::fromValue(null, $footerStyle),
             Cell::fromValue(null, $footerStyle),
             Cell::fromValue(null, $footerStyle),

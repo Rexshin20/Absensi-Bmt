@@ -65,7 +65,7 @@ class AttendanceController extends Controller
         return response()->json([
             'message' => 'Absen berhasil dicatat.',
             'attendance' => $this->attendancePayload($attendance, $request),
-            'work_start' => AttendanceService::workStart(),
+            'work_start' => AttendanceService::workStart($attendance->officeLocation),
         ], 201);
     }
 
@@ -85,7 +85,7 @@ class AttendanceController extends Controller
 
         $start = Carbon::createFromFormat('Y-m-d', $month.'-01')->startOfMonth();
         $end = (clone $start)->copy()->endOfMonth();
-        $workDays = AttendanceService::workDays($employee->officeLocation);
+        $workDays = AttendanceService::employeeWorkDays($employee);
 
         $attendances = Attendance::with('officeLocation')
             ->where('employee_id', $employee->id)

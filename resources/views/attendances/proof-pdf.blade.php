@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <title>Laporan Bukti Absensi {{ $periodLabel }}</title>
     <style>
-        @page { margin: 16mm 14mm; }
+        @page { margin: 12mm 10mm; }
 
         body {
             font-family: "Times New Roman", times, serif;
@@ -77,12 +77,17 @@
 
         table.gallery {
             width: 100%;
+            max-width: 100%;
             border-collapse: collapse;
+            table-layout: fixed;
         }
 
         table.gallery > tbody > tr > td {
             width: 20%;
             padding: 6px;
+            box-sizing: border-box;
+            overflow-wrap: anywhere;
+            word-wrap: break-word;
             vertical-align: top;
             border: 1px solid #9ca3af;
         }
@@ -93,7 +98,9 @@
 
         .photo {
             width: 100%;
+            max-width: 100%;
             height: 77px;
+            box-sizing: border-box;
             object-fit: cover;
             display: block;
             border: 1px solid #9ca3af;
@@ -102,7 +109,9 @@
         .no-photo {
             display: block;
             width: 100%;
+            max-width: 100%;
             height: 77px;
+            box-sizing: border-box;
             line-height: 77px;
             border: 1px dashed #9ca3af;
             color: #9ca3af;
@@ -121,6 +130,8 @@
             color: #4b5563;
             font-size: 7px;
             margin-top: 1px;
+            overflow-wrap: anywhere;
+            word-wrap: break-word;
         }
 
         .photo-meta .late {

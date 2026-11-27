@@ -40,7 +40,7 @@ class AttendanceProofReportController extends Controller
         $report = $this->build($request, true);
 
         $pdf = Pdf::loadView('attendances.proof-pdf', $report)
-            ->setPaper('a4', 'portrait');
+            ->setPaper('a4', 'landscape');
 
         return $pdf->download('laporan-bukti-absensi-'.$report['month'].'.pdf');
     }

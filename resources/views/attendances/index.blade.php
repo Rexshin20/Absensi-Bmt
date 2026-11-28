@@ -17,9 +17,8 @@
         .attendance-detail-list dd { margin: 0; color: var(--text-primary); font-size: 0.875rem; overflow-wrap: anywhere; }
         .attendance-detail-list .attendance-detail-wide { grid-column: 1 / -1; }
         .attendance-time { font-variant-numeric: tabular-nums; font-weight: 500; color: var(--text-primary); }
-        .date-actions-row { display: flex; justify-content: flex-end; margin-top: 1rem; }
-        .date-row { display: flex; align-items: flex-end; justify-content: flex-start; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.75rem; }
-        .date-actions { display: flex; align-items: center; flex-wrap: nowrap; justify-content: flex-end; gap: 0.625rem; }
+        .date-row { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+        .date-actions { display: flex; align-items: flex-end; flex-wrap: nowrap; justify-content: flex-end; gap: 0.625rem; margin-left: auto; }
         .date-actions .btn { min-height: 2.75rem; padding-inline: 1rem; white-space: nowrap; flex: 0 0 auto; }
         .date-picker { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 0.625rem; }
         .date-picker-field { display: flex; flex-direction: column; gap: 0.375rem; }
@@ -83,19 +82,6 @@
                     <p class="text-body2 mb-0">Rekap absen masuk karyawan. Absen di luar radius kantor ditolak.</p>
                 </div>
             </div>
-            <div class="date-actions-row">
-                <div class="date-actions">
-                    <button type="button" class="btn btn-outlined" data-modal-open="proof-modal">
-                        <x-icon name="ImageMultipleOutline" size="18" class="mr-1" /> Buat Bukti Absensi
-                    </button>
-                    <button type="button" class="btn btn-outlined" data-modal-open="recap-modal">
-                        <x-icon name="FileChartOutline" size="18" class="mr-1" /> Buat Rekap Bulanan
-                    </button>
-                    <button type="button" class="btn btn-contained" data-modal-open="checkin-modal">
-                        <x-icon name="CrosshairsGps" size="18" class="mr-1" /> Absen Sekarang
-                    </button>
-                </div>
-            </div>
             <div class="date-row">
                 <form method="GET" action="{{ route('attendances.index') }}" class="date-picker">
                     <a href="{{ route('attendances.index', ['date' => $previousDate, 'location_id' => $locationId]) }}"
@@ -126,6 +112,17 @@
                     </label>
                     <noscript><button type="submit" class="btn btn-outlined btn-sm">Lihat</button></noscript>
                 </form>
+                <div class="date-actions">
+                    <button type="button" class="btn btn-outlined" data-modal-open="proof-modal">
+                        <x-icon name="ImageMultipleOutline" size="18" class="mr-1" /> Buat Bukti Absensi
+                    </button>
+                    <button type="button" class="btn btn-outlined" data-modal-open="recap-modal">
+                        <x-icon name="FileChartOutline" size="18" class="mr-1" /> Buat Rekap Bulanan
+                    </button>
+                    <button type="button" class="btn btn-contained" data-modal-open="checkin-modal">
+                        <x-icon name="CrosshairsGps" size="18" class="mr-1" /> Absen Sekarang
+                    </button>
+                </div>
             </div>
         </div>
 

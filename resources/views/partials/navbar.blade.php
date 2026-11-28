@@ -66,36 +66,6 @@
                     </div>
                 @endif
 
-                <div class="position-relative">
-                    <span class="avatar-badge" data-menu-trigger="user-menu" role="button" tabindex="0" aria-label="user menu">
-                        <span class="avatar"><img alt="{{ auth()->user()?->name ?? 'John Doe' }}" src="{{ asset('images/avatars/1.png') }}"></span>
-                        <span class="dot"></span>
-                    </span>
-                    <div class="menu-popover user-menu-popover" id="user-menu">
-                        <div class="user-menu-header">
-                            <div class="d-flex align-center">
-                                <span class="avatar" style="width: 2.5rem; height: 2.5rem;">
-                                    <img alt="{{ auth()->user()?->name ?? 'John Doe' }}" src="{{ asset('images/avatars/1.png') }}">
-                                </span>
-                                <div class="d-flex flex-column ml-3 align-start">
-                                    <span class="user-name">{{ auth()->user()?->name ?? 'John Doe' }}</span>
-                                    <span class="user-role">Admin</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="menu-divider" style="margin-top: 0; margin-bottom: 0.25rem;"></div>
-                        <a class="menu-item user-menu-item" href="{{ route('accounts.index') }}">
-                            <x-icon name="AccountOutline" /> Akun
-                        </a>
-                        <div class="menu-divider"></div>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="menu-item" style="padding: 0.5rem 1rem;">
-                                <x-icon name="Login" class="mr-2" /> Keluar
-                            </button>
-                        </form>
-                    </div>
-                </div>
             </div>
         </div>
     </div>

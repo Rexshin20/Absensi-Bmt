@@ -1290,33 +1290,7 @@ select.input[multiple] { background-image: none; padding-right: 0.875rem; }
   justify-content: flex-end;
 }
 
-.navbar-right { display: flex; align-items: center; }
-
-.avatar-badge {
-  position: relative;
-  margin-left: 0.5rem;
-  cursor: pointer;
-  display: inline-flex;
-}
-
-.avatar-badge .dot {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: var(--success-main);
-  box-shadow: 0 0 0 2px var(--bg-paper);
-}
-
-.user-menu-popover { width: 230px; margin-top: 0.5rem; right: 0; left: auto; }
-
-.user-menu-header { padding: 0.5rem 1rem 0.75rem; }
-.user-menu-header .user-name { font-weight: 600; font-size: 1rem; }
-.user-menu-header .user-role { font-size: 0.8rem; color: var(--text-disabled); }
-.user-menu-item { padding: 0.5rem 1rem; }
-.user-menu-item .mdi { margin-right: 0.5rem; }
+.navbar-right { display: flex; align-items: center; gap: 0.25rem; }
 
 .menu-divider { border-top: 1px solid var(--divider); margin: 0.5rem 0; }
 

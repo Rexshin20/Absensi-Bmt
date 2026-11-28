@@ -17,6 +17,59 @@ class AttendanceRecapService
         'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
     ];
 
+    private const DAILY_ALLOWANCE = 5000;
+
+    private const OFFICE_ORDER = [
+        'KANTOR PUSAT',
+        'KANTOR SENORI',
+        'KANTOR RENGEL',
+        'KANTOR PRAMBON TERGAYANG',
+    ];
+
+    /** Nama kantor di database yang dipetakan ke urutan baku laporan. */
+    private const OFFICE_ALIASES = [
+        'PUSAT' => 'KANTOR PUSAT',
+        'SENORI' => 'KANTOR SENORI',
+        'RENGEL' => 'KANTOR RENGEL',
+        'KANTOR TOMERTO' => 'KANTOR RENGEL',
+        'TOMERTO' => 'KANTOR RENGEL',
+        'PRAMBON' => 'KANTOR PRAMBON TERGAYANG',
+        'PRAMBON TERGAYANG' => 'KANTOR PRAMBON TERGAYANG',
+        'KANTOR PRAMBON' => 'KANTOR PRAMBON TERGAYANG',
+    ];
+
+    /** Urutan baku nama santri per kantor (bukan urutan abjad). */
+    private const NAME_ORDER = [
+        'KANTOR PUSAT' => [
+            'Sudiono', 'Sutikno', 'Nurul Chasanah', 'Puji Astutik', 'Sumiyati',
+            "Umi Masmu'ah", 'Genduk Suryawati', 'Abdur Rohman', 'Nisa Fitrianingwarih',
+            'Arum Puspa Maharani', 'Nuraeni', 'Novita Nuraini', 'Bibik Narsih',
+            'Nur Apianti', 'Dewi Suwatiningsih', 'Ina Sholihah', 'Anista Dewi Fitriana',
+            'Deni Saputra', 'Moh. Khoirun Nafis', 'Isna Ainun Safitri',
+        ],
+        'KANTOR SENORI' => [
+            'Afiyatin', 'Indah Ayu Lestari', 'Pina Febriana', 'Siti Qomariyah', 'Rusmiyatin',
+        ],
+        'KANTOR RENGEL' => [
+            'Lusi Dwi Rahmawati', 'Fitriana', 'Muhammad Ahyar Rosyidi', 'Cinta Devi Nur Ramadhani',
+        ],
+        'KANTOR PRAMBON TERGAYANG' => [
+            'Ririn Luriana', 'Rofi Andari Dwi Astutik', 'Sikka Ayu Prasetya', 'Ratna Della Romadhoni',
+        ],
+    ];
+
+    /** Variasi ejaan di database yang disamakan dengan daftar baku. */
+    private const NAME_ALIASES = [
+        'NURAINI' => 'NURAENI',
+        'NURAPIANTI' => 'NUR APIANTI',
+        'ANISTA DWI FITRIANA' => 'ANISTA DEWI FITRIANA',
+        'PINA FEBRIYANA' => 'PINA FEBRIANA',
+        'SITI QHOMARIYAH' => 'SITI QOMARIYAH',
+        'RUSMIATIN' => 'RUSMIYATIN',
+        'ROVI ANDARI DWI ASTUTIK' => 'ROFI ANDARI DWI ASTUTIK',
+        'SIKKA AYU ROMADHONI' => 'SIKKA AYU PRASETYA',
+    ];
+
     public static function periodOptions(): array
     {
         $dates = array_filter([
@@ -93,14 +146,15 @@ class AttendanceRecapService
             ->get()
             ->groupBy('employee_id');
 
-        $groups = $office
+        $groups = $this->sortGroups($office
             ? [['label' => $office->name, 'office' => $office, 'members' => $employees]]
-            : $this->groupByOffice($employees);
+            : $this->groupByOffice($employees));
 
         $groupedRows = [];
 
         foreach ($groups as $group) {
             $groupWorkDays = AttendanceService::workDays($group['office']);
+            $periodWorkDays = WorkingDayCalculator::count($start, $end, $groupWorkDays);
             $rows = [];
 
             foreach ($group['members']->values() as $index => $employee) {
@@ -119,8 +173,6 @@ class AttendanceRecapService
                 $leaveDays = 0;
                 $leaveDetails = [];
 
-                $cutiOccurrences = 0;
-
                 foreach ($leaves->get($employee->id, collect()) as $leave) {
                     $days = WorkingDayCalculator::count(
                         $leave->start_date->max($from),
@@ -132,10 +184,6 @@ class AttendanceRecapService
                         $name = $leave->leaveType?->name ?? 'Izin';
                         $leaveDetails[$name] = ($leaveDetails[$name] ?? 0) + $days;
                         $leaveDays += $days;
-
-                        if (str_contains(mb_strtolower($name), 'cuti')) {
-                            $cutiOccurrences++;
-                        }
                     }
                 }
 
@@ -155,12 +203,8 @@ class AttendanceRecapService
                     $note = $notes === [] ? 'tanpa keterangan '.$absent.' hari' : implode(', ', $notes);
                 }
 
-                $dailyMoney = 5000;
-                $extraCutiPenalty = max(0, $cutiOccurrences - 1) * $dailyMoney;
-                $allowance = ($workDays * $dailyMoney)
-                    - ($late * $dailyMoney)
-                    - ($unexplained * $dailyMoney)
-                    - $extraCutiPenalty;
+                // Uang kehadiran hanya dihitung dari absen tepat waktu.
+                $allowance = $present * self::DAILY_ALLOWANCE;
 
                 $rows[] = [
                     'no' => $index + 1,
@@ -180,6 +224,7 @@ class AttendanceRecapService
 
             $groupedRows[] = [
                 'label' => $group['label'],
+                'workDays' => $periodWorkDays,
                 'rows' => $rows,
             ];
         }
@@ -187,12 +232,71 @@ class AttendanceRecapService
         return [
             'month' => $month,
             'periodLabel' => self::MONTHS[(int) $start->month].' '.$start->year,
+            'endDateLabel' => strtoupper($end->day.' '.self::MONTHS[(int) $end->month].' '.$end->year),
             'officeLabel' => $office?->name ?? 'Semua lokasi kantor',
             'locationId' => $locationId,
             'cutoffLabel' => $cutoffLabel,
             'groups' => $groupedRows,
             'generatedAt' => now()->format('d/m/Y H:i'),
         ];
+    }
+
+    private function sortGroups(array $groups): array
+    {
+        foreach ($groups as &$group) {
+            $label = $this->canonicalOffice($group['label']);
+
+            $group['label'] = $label;
+            $group['members'] = $this->sortMembers($group['members'], self::NAME_ORDER[$label] ?? []);
+        }
+        unset($group);
+
+        usort($groups, function (array $a, array $b): int {
+            $rankA = $this->officeRank($a['label']);
+            $rankB = $this->officeRank($b['label']);
+
+            return ($rankA <=> $rankB) ?: strcasecmp($a['label'], $b['label']);
+        });
+
+        return $groups;
+    }
+
+    private function canonicalOffice(string $label): string
+    {
+        $key = preg_replace('/\s+/', ' ', strtoupper(trim($label))) ?? '';
+
+        return self::OFFICE_ALIASES[$key] ?? $key;
+    }
+
+    private function officeRank(string $label): int
+    {
+        $index = array_search($label, self::OFFICE_ORDER, true);
+
+        return $index === false ? count(self::OFFICE_ORDER) : $index;
+    }
+
+    private function sortMembers(Collection $members, array $order): Collection
+    {
+        $ranks = [];
+
+        foreach ($order as $index => $name) {
+            $ranks[$this->normalizeName($name)] = $index;
+        }
+
+        return $members->sort(function ($a, $b) use ($ranks): int {
+            $rankA = $ranks[$this->normalizeName($a->name)] ?? PHP_INT_MAX;
+            $rankB = $ranks[$this->normalizeName($b->name)] ?? PHP_INT_MAX;
+
+            return ($rankA <=> $rankB) ?: strcasecmp($a->name, $b->name);
+        })->values();
+    }
+
+    private function normalizeName(string $name): string
+    {
+        $upper = preg_replace('/\s+/', ' ', strtoupper(trim($name))) ?? '';
+        $upper = self::NAME_ALIASES[$upper] ?? $upper;
+
+        return preg_replace('/[^A-Z0-9]/', '', $upper) ?? '';
     }
 
     private function groupByOffice(Collection $employees): array

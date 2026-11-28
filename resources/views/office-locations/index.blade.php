@@ -189,7 +189,7 @@
                                            class="input @error('work_start_time') input-error @enderror">
                                     <label class="form-label-float" for="work_start_time">Jam masuk (opsional)</label>
                                 </div>
-                                <p class="form-helper">Kosongkan untuk ikut pengaturan Hari Kerja.</p>
+                                <p class="form-helper">Kosongkan untuk memakai jam masuk default 08.00.</p>
                             </div>
 
                             <div>
@@ -213,7 +213,7 @@
                                         </label>
                                     @endforeach
                                 </div>
-                                <p class="form-helper" style="margin-left: 0;">Kosongkan semua untuk ikut pengaturan Hari Kerja.</p>
+                                <p class="form-helper" style="margin-left: 0;">Kosongkan semua untuk memakai hari kerja default (Senin–Sabtu).</p>
                             </div>
 
                             <label class="checkbox-label">

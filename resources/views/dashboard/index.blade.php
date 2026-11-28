@@ -286,12 +286,6 @@
                             'icon' => 'AccountMultipleOutline',
                             'route' => 'employees.index',
                         ],
-                        [
-                            'title' => 'Pengaturan Hari Kerja',
-                            'subtitle' => 'Atur jadwal operasional',
-                            'icon' => 'CalendarClock',
-                            'route' => 'work-settings.edit',
-                        ],
                     ] as $link)
                         <a href="{{ route($link['route']) }}" class="dashboard-shortcut">
                             <span class="d-flex align-center">

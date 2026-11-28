@@ -55,13 +55,6 @@
             'active' => request()->routeIs('office-locations.*'),
         ],
         [
-            'title' => 'Hari Kerja',
-            'icon' => 'CalendarClockOutline',
-            'path' => '/pengaturan/hari-kerja',
-            'route' => 'work-settings.edit',
-            'active' => request()->routeIs('work-settings.*'),
-        ],
-        [
             'title' => 'Hari Libur',
             'icon' => 'CalendarRemoveOutline',
             'path' => '/master/hari-libur',

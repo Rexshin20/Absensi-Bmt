@@ -18,8 +18,8 @@
         .attendance-detail-list .attendance-detail-wide { grid-column: 1 / -1; }
         .attendance-time { font-variant-numeric: tabular-nums; font-weight: 500; color: var(--text-primary); }
         .date-row { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
-        .date-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.625rem; }
-        .date-actions .btn { min-height: 2.75rem; padding-inline: 1rem; }
+        .date-actions { display: flex; align-items: center; flex-wrap: nowrap; justify-content: flex-end; gap: 0.625rem; margin-left: auto; }
+        .date-actions .btn { min-height: 2.75rem; padding-inline: 1rem; white-space: nowrap; flex: 0 0 auto; }
         .date-picker { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 0.625rem; }
         .date-picker-field { display: flex; flex-direction: column; gap: 0.375rem; }
         .date-picker-label { color: var(--text-secondary); font-size: 0.75rem; font-weight: 500; letter-spacing: 0.3px; }
@@ -54,8 +54,8 @@
             .date-picker { width: 100%; }
             .date-picker label[for="location_id"] { flex: 1 1 100%; }
             .location-filter { width: 100%; min-width: 0; }
-            .date-actions { width: 100%; }
-            .date-actions .btn { flex: 1 1 100%; }
+            .date-actions { width: 100%; margin-left: 0; justify-content: flex-start; overflow-x: auto; padding-bottom: 0.25rem; }
+            .date-actions .btn { flex: 0 0 auto; }
             .attendance-head-row .card-header-title { font-size: 1.0625rem; }
             .attendance-table { min-width: 660px; }
             .dt-container div.dt-layout-row { padding-left: 1rem; padding-right: 1rem; }

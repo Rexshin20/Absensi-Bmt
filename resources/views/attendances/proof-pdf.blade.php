@@ -99,9 +99,8 @@
         .photo {
             width: 100%;
             max-width: 100%;
-            height: 77px;
+            height: 140px;
             box-sizing: border-box;
-            object-fit: cover;
             display: block;
             border: 1px solid #9ca3af;
         }
@@ -110,9 +109,9 @@
             display: block;
             width: 100%;
             max-width: 100%;
-            height: 77px;
+            height: 140px;
             box-sizing: border-box;
-            line-height: 77px;
+            line-height: 140px;
             border: 1px dashed #9ca3af;
             color: #9ca3af;
             text-align: center;

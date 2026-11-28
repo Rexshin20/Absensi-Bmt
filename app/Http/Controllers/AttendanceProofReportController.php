@@ -28,6 +28,10 @@ class AttendanceProofReportController extends Controller
         7 => 'Minggu',
     ];
 
+    // Rasio kotak foto di PDF (lihat .photo di proof-pdf.blade.php).
+    private const PHOTO_BOX_WIDTH = 320;
+    private const PHOTO_BOX_HEIGHT = 229;
+
     public function index(Request $request): View
     {
         return view('attendances.proof', $this->build($request) + [
@@ -199,33 +203,45 @@ class AttendanceProofReportController extends Controller
             $image = @imagecreatefromstring($bytes);
 
             if ($image) {
-                $width = imagesx($image);
-                $height = imagesy($image);
-                $maxWidth = 320;
-
-                if ($width > $maxWidth) {
-                    $canvas = imagescale(
-                        $image,
-                        $maxWidth,
-                        (int) round($height * $maxWidth / $width)
-                    );
-
-                    if ($canvas) {
-                        ob_start();
-                        imagejpeg($canvas, null, 65);
-                        $bytes = ob_get_clean();
-                        imagedestroy($canvas);
-                    }
-                } else {
-                    ob_start();
-                    imagejpeg($image, null, 70);
-                    $bytes = ob_get_clean();
-                }
-
+                $bytes = $this->fitPhotoToBox($image);
                 imagedestroy($image);
             }
         }
 
         return 'data:image/jpeg;base64,'.base64_encode($bytes);
+    }
+
+    /**
+     * DomPDF tidak mendukung object-fit, jadi foto disesuaikan dengan rasio
+     * kotak di PDF lebih dulu agar tidak gepeng. Foto diperkecil proporsional
+     * lalu diletakkan di tengah kanvas dengan latar abu-abu.
+     */
+    private function fitPhotoToBox(\GdImage $image): string
+    {
+        $canvas = imagecreatetruecolor(self::PHOTO_BOX_WIDTH, self::PHOTO_BOX_HEIGHT);
+        $background = imagecolorallocate($canvas, 243, 244, 246);
+
+        imagefill($canvas, 0, 0, $background);
+
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $scale = min(self::PHOTO_BOX_WIDTH / $width, self::PHOTO_BOX_HEIGHT / $height);
+        $targetWidth = max(1, (int) round($width * $scale));
+        $targetHeight = max(1, (int) round($height * $scale));
+        $x = (int) round((self::PHOTO_BOX_WIDTH - $targetWidth) / 2);
+        $y = (int) round((self::PHOTO_BOX_HEIGHT - $targetHeight) / 2);
+
+        imagecopyresampled(
+            $canvas, $image,
+            $x, $y, 0, 0,
+            $targetWidth, $targetHeight, $width, $height
+        );
+
+        ob_start();
+        imagejpeg($canvas, null, 70);
+        $bytes = ob_get_clean();
+        imagedestroy($canvas);
+
+        return $bytes;
     }
 }

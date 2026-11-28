@@ -48,13 +48,6 @@
             'active' => request()->routeIs('divisions.*'),
         ],
         [
-            'title' => 'Jabatan',
-            'icon' => 'BadgeAccountOutline',
-            'path' => '/master/jabatan',
-            'route' => 'positions.index',
-            'active' => request()->routeIs('positions.*'),
-        ],
-        [
             'title' => 'Lokasi Kantor',
             'icon' => 'MapMarkerRadiusOutline',
             'path' => '/master/lokasi-kantor',

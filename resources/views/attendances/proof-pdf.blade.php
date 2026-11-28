@@ -160,11 +160,10 @@
                     <th colspan="5" class="employee-head">
                         <div class="employee-name">{{ $group['name'] }}</div>
                         <div class="employee-meta">
-                            {{ $group['position'] }}
                             @if ($group['division'])
-                                · {{ $group['division'] }}
+                                {{ $group['division'] }} ·
                             @endif
-                            · {{ $group['office'] }}
+                            {{ $group['office'] }}
                             · {{ $group['present'] }} hadir, {{ $group['late'] }} terlambat,
                             {{ $group['with_photo'] }}/{{ count($group['records']) }} foto tersedia
                         </div>

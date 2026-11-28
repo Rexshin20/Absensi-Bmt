@@ -14,6 +14,7 @@ class OfficeLocation extends Model
         'radius_m',
         'work_days',
         'work_start_time',
+        'work_start_time_2',
         'is_active',
     ];
 

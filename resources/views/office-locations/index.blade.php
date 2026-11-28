@@ -106,7 +106,7 @@
                                 </td>
                                 <td class="align-right locations-radius" data-order="{{ $location->radius_m }}">{{ number_format($location->radius_m, 0, ',', '.') }} m</td>
                                 <td>
-                                    <span class="location-name">{{ $schedules[$location->id]['start'] }}</span>
+                                    <span class="location-name">{{ implode(' / ', $schedules[$location->id]['starts']) }}</span>
                                     <span class="location-coords">{{ implode(' ', array_map(fn ($day) => $dayShort[$day] ?? '', $schedules[$location->id]['days'])) }}</span>
                                 </td>
                                 <td class="align-center">
@@ -190,6 +190,16 @@
                                     <label class="form-label-float" for="work_start_time">Jam masuk (opsional)</label>
                                 </div>
                                 <p class="form-helper">Kosongkan untuk ikut pengaturan Hari Kerja.</p>
+                            </div>
+
+                            <div>
+                                <div class="form-control">
+                                    <input id="work_start_time_2" name="work_start_time_2" type="time"
+                                           value="{{ old('work_start_time_2', $editLocation->work_start_time_2 ?? '') }}"
+                                           class="input @error('work_start_time_2') input-error @enderror">
+                                    <label class="form-label-float" for="work_start_time_2">Jam masuk ke-2 (opsional)</label>
+                                </div>
+                                <p class="form-helper">Untuk kantor dengan dua shift (mis. 08.00 dan 13.00). Sistem memilih jam terdekat dengan waktu absen.</p>
                             </div>
 
                             <div>

@@ -244,7 +244,6 @@
                         <thead>
                             <tr>
                                 <th>Karyawan</th>
-                                <th>Jabatan</th>
                                 <th>Jam</th>
                                 <th>Status</th>
                             </tr>
@@ -253,7 +252,6 @@
                             @forelse ($latestAttendances as $attendance)
                                 <tr>
                                     <td class="fw-500">{{ $attendance->employee->name }}</td>
-                                    <td>{{ $attendance->employee->position?->name ?? '—' }}</td>
                                     <td>{{ $attendance->check_in_time->format('H:i') }}</td>
                                     <td>
                                         <span class="chip chip-sm {{ $attendance->status === 'late' ? 'chip-warning' : 'chip-success' }}">

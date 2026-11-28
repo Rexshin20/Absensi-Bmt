@@ -30,6 +30,53 @@ class AttendanceService
         return $location?->work_start_time ?: Setting::get('work_start_time', self::DEFAULT_WORK_START);
     }
 
+    /**
+     * Semua jam masuk yang berlaku pada lokasi (shift pertama dan, kalau ada, shift ke-2).
+     *
+     * @return array<int, string>
+     */
+    public static function workStarts(?OfficeLocation $location = null): array
+    {
+        $starts = [self::workStart($location)];
+
+        if ($location?->work_start_time_2) {
+            $starts[] = $location->work_start_time_2;
+        }
+
+        $starts = array_values(array_unique($starts));
+        sort($starts, SORT_STRING);
+
+        return $starts;
+    }
+
+    /** Pilih jam masuk shift yang paling dekat dengan waktu absen (seri → shift lebih awal). */
+    public static function nearestWorkStart(?OfficeLocation $location, CarbonInterface $at): string
+    {
+        $starts = self::workStarts($location);
+        $minutes = ((int) $at->format('H') * 60) + (int) $at->format('i');
+
+        $best = $starts[0];
+        $bestDistance = abs(self::minutesOfDay($best) - $minutes);
+
+        foreach (array_slice($starts, 1) as $start) {
+            $distance = abs(self::minutesOfDay($start) - $minutes);
+
+            if ($distance < $bestDistance) {
+                $best = $start;
+                $bestDistance = $distance;
+            }
+        }
+
+        return $best;
+    }
+
+    private static function minutesOfDay(string $time): int
+    {
+        [$hour, $minute] = array_pad(explode(':', $time), 2, '0');
+
+        return ((int) $hour * 60) + (int) $minute;
+    }
+
     public static function workDays(?OfficeLocation $location = null): array
     {
         $days = $location?->work_days;
@@ -148,7 +195,7 @@ class AttendanceService
 
         $location = $matched;
         $distance = $matchedDistance;
-        $workStart = self::workStart($location);
+        $workStart = self::nearestWorkStart($location, $at);
 
         return Attendance::create([
             'employee_id' => $employee->id,

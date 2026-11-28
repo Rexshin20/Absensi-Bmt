@@ -79,10 +79,6 @@
                             <div class="leave-detail-value">{{ $leaveRequest->employee?->division?->name ?? '—' }}</div>
                         </div>
                         <div>
-                            <div class="leave-detail-label">Jabatan</div>
-                            <div class="leave-detail-value">{{ $leaveRequest->employee?->position?->name ?? '—' }}</div>
-                        </div>
-                        <div>
                             <div class="leave-detail-label">Tanggal Mulai</div>
                             <div class="leave-detail-value">{{ $leaveRequest->start_date->format('d/m/Y') }}</div>
                         </div>

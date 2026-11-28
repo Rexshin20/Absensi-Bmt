@@ -54,7 +54,6 @@
                     <thead>
                         <tr>
                             <th>Karyawan</th>
-                            <th>Jabatan</th>
                             <th>Divisi</th>
                             <th>Lokasi Kantor</th>
                             <th class="align-center">Status</th>
@@ -67,7 +66,6 @@
                                 <td>
                                     <span class="employee-name">{{ $employee->name }}</span>
                                 </td>
-                                <td><span class="text-body2">{{ $employee->position?->name ?? '—' }}</span></td>
                                 <td><span class="text-body2">{{ $employee->division?->name ?? '—' }}</span></td>
                                 <td>
                                     <span class="text-body2">
@@ -125,21 +123,6 @@
                                    value="{{ old('name', $editEmployee->name ?? '') }}"
                                    class="input @error('name') input-error @enderror" autocomplete="off">
                             <label class="form-label-float" for="name">Nama Lengkap</label>
-                        </div>
-                    </div>
-
-                    <div class="grid-item col-12 col-md-6">
-                        <div class="form-control">
-                            <select id="position_id" name="position_id" class="input @error('position_id') input-error @enderror">
-                                <option value="">Tanpa jabatan</option>
-                                @foreach ($positions as $position)
-                                    <option value="{{ $position->id }}"
-                                        @selected((string) old('position_id', $editEmployee->position_id ?? '') === (string) $position->id)>
-                                        {{ $position->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <label class="form-label-float" for="position_id">Jabatan</label>
                         </div>
                     </div>
 

@@ -116,11 +116,10 @@
                                 <div>
                                     <div class="proof-employee-name">{{ $group['name'] }}</div>
                                     <div class="proof-employee-meta">
-                                        {{ $group['position'] }}
                                         @if ($group['division'])
-                                            · {{ $group['division'] }}
+                                            {{ $group['division'] }} ·
                                         @endif
-                                        · {{ $group['office'] }}
+                                        {{ $group['office'] }}
                                     </div>
                                 </div>
                                 <div class="proof-chips">

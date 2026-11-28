@@ -45,6 +45,7 @@ class OfficeLocationController extends Controller
         $schedules = $locations->mapWithKeys(fn (OfficeLocation $location) => [
             $location->id => [
                 'start' => AttendanceService::workStart($location),
+                'starts' => AttendanceService::workStarts($location),
                 'days' => AttendanceService::workDays($location),
             ],
         ]);
@@ -191,6 +192,7 @@ class OfficeLocationController extends Controller
             'work_days' => ['nullable', 'array', 'min:1'],
             'work_days.*' => ['integer', 'between:1,7'],
             'work_start_time' => ['nullable', 'date_format:H:i'],
+            'work_start_time_2' => ['nullable', 'date_format:H:i'],
             'is_active' => ['nullable', 'boolean'],
         ], [
             'name.required' => 'Nama lokasi wajib diisi.',
@@ -211,6 +213,7 @@ class OfficeLocationController extends Controller
             'work_days.*.integer' => 'Hari kerja tidak valid.',
             'work_days.*.between' => 'Hari kerja tidak valid.',
             'work_start_time.date_format' => 'Format jam masuk tidak valid.',
+            'work_start_time_2.date_format' => 'Format jam masuk ke-2 tidak valid.',
             'is_active.boolean' => 'Status tidak valid.',
         ]);
 
@@ -223,6 +226,7 @@ class OfficeLocationController extends Controller
 
         $data['work_days'] = $days === [] ? null : $days;
         $data['work_start_time'] = $data['work_start_time'] ?? null;
+        $data['work_start_time_2'] = $data['work_start_time_2'] ?: null;
         $data['is_active'] = $request->boolean('is_active');
 
         return $data;

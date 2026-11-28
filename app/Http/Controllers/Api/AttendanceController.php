@@ -65,7 +65,10 @@ class AttendanceController extends Controller
         return response()->json([
             'message' => 'Absen berhasil dicatat.',
             'attendance' => $this->attendancePayload($attendance, $request),
-            'work_start' => AttendanceService::workStart($attendance->officeLocation),
+            'work_start' => AttendanceService::nearestWorkStart(
+                $attendance->officeLocation,
+                $attendance->check_in_time
+            ),
         ], 201);
     }
 

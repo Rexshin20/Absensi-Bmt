@@ -182,7 +182,6 @@
                             <tr>
                                 <td>
                                     <span class="attendance-name">{{ $attendance->employee->name }}</span>
-                                    <span class="text-caption">{{ $attendance->employee->position?->name ?? 'Tanpa jabatan' }}</span>
                                 </td>
                                 <td><span class="attendance-time">{{ $attendance->check_in_time->format('H:i') }} WIB</span></td>
                                 <td class="align-center">
@@ -206,7 +205,6 @@
                                             title="Lihat detail absensi {{ $attendance->employee->name }}"
                                             aria-label="Lihat detail absensi {{ $attendance->employee->name }}"
                                             data-employee="{{ $attendance->employee->name }}"
-                                            data-position="{{ $attendance->employee->position?->name ?? 'Tanpa jabatan' }}"
                                             data-date="{{ $attendance->date->format('d/m/Y') }}"
                                             data-time="{{ $attendance->check_in_time->format('H:i') }} WIB"
                                             data-status="{{ $attendance->statusLabel() }}"
@@ -367,10 +365,6 @@
                         <dd id="attendance-detail-employee">—</dd>
                     </div>
                     <div>
-                        <dt>Jabatan</dt>
-                        <dd id="attendance-detail-position">—</dd>
-                    </div>
-                    <div>
                         <dt>Status</dt>
                         <dd><span id="attendance-detail-status" class="chip chip-sm">—</span></dd>
                     </div>
@@ -416,7 +410,6 @@
 
                 [
                     'employee',
-                    'position',
                     'date',
                     'time',
                     'location',

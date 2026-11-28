@@ -53,6 +53,28 @@
             color: #166534;
         }
 
+        .office-block {
+            margin: 0 0 14px;
+        }
+
+        .office-heading {
+            padding: 6px 8px;
+            margin: 0 0 8px;
+            border: 1px solid #374151;
+            background: #92d050;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            page-break-after: avoid;
+        }
+
+        .office-summary {
+            font-size: 8px;
+            font-weight: normal;
+            text-transform: none;
+            color: #374151;
+        }
+
         .employee {
             margin: 0 0 12px;
             page-break-inside: avoid;
@@ -153,52 +175,66 @@
     <p class="subtitle">{{ $periodLabel }}{{ $cutoffLabel ? ' ('.$cutoffLabel.')' : '' }}</p>
     <p class="meta">{{ $officeLabel }} · Foto diambil langsung saat absen masuk</p>
 
-    @forelse ($groups as $group)
-        <table class="gallery employee">
-            <thead>
-                <tr>
-                    <th colspan="5" class="employee-head">
-                        <div class="employee-name">{{ $group['name'] }}</div>
-                        <div class="employee-meta">
-                            @if ($group['division'])
-                                {{ $group['division'] }} ·
-                            @endif
-                            {{ $group['office'] }}
-                            · {{ $group['present'] }} hadir, {{ $group['late'] }} terlambat,
-                            {{ $group['with_photo'] }}/{{ count($group['records']) }} foto tersedia
-                        </div>
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (array_chunk($group['records'], 5) as $chunk)
-                    <tr>
-                        @foreach ($chunk as $record)
-                            <td>
-                                <div class="photo-card">
-                                    @if ($record['photo_data'])
-                                        <img src="{{ $record['photo_data'] }}" class="photo" alt="Foto absensi {{ $group['name'] }} {{ $record['date_label'] }}">
-                                    @else
-                                        <span class="no-photo">Foto tidak tersedia</span>
+    @forelse ($officeGroups as $officeGroup)
+        <div class="office-block">
+            <div class="office-heading">
+                {{ strtoupper($officeGroup['label']) }}
+                <span class="office-summary">
+                    — {{ $officeGroup['summary']['records'] }} absensi ·
+                    {{ $officeGroup['summary']['present'] }} hadir,
+                    {{ $officeGroup['summary']['late'] }} terlambat ·
+                    {{ $officeGroup['summary']['with_photo'] }}/{{ $officeGroup['summary']['records'] }} foto
+                </span>
+            </div>
+
+            @foreach ($officeGroup['members'] as $group)
+                <table class="gallery employee">
+                    <thead>
+                        <tr>
+                            <th colspan="5" class="employee-head">
+                                <div class="employee-name">{{ $group['name'] }}</div>
+                                <div class="employee-meta">
+                                    @if ($group['division'])
+                                        {{ $group['division'] }} ·
                                     @endif
-
-                                    <div class="photo-date">{{ $record['date_label'] }}</div>
-                                    <div class="photo-meta">
-                                        {{ $record['time'] }} WIB ·
-                                        <span class="{{ $record['status_key'] === 'late' ? 'late' : '' }}">{{ $record['status'] }}</span>
-                                    </div>
-                                    <div class="photo-meta">{{ $record['location'] }} · {{ $record['distance'] }} m · {{ $record['source'] }}</div>
+                                    {{ $group['office'] }}
+                                    · {{ $group['present'] }} hadir, {{ $group['late'] }} terlambat,
+                                    {{ $group['with_photo'] }}/{{ count($group['records']) }} foto tersedia
                                 </div>
-                            </td>
-                        @endforeach
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (array_chunk($group['records'], 5) as $chunk)
+                            <tr>
+                                @foreach ($chunk as $record)
+                                    <td>
+                                        <div class="photo-card">
+                                            @if ($record['photo_data'])
+                                                <img src="{{ $record['photo_data'] }}" class="photo" alt="Foto absensi {{ $group['name'] }} {{ $record['date_label'] }}">
+                                            @else
+                                                <span class="no-photo">Foto tidak tersedia</span>
+                                            @endif
 
-                        @for ($i = count($chunk); $i < 5; $i++)
-                            <td>&nbsp;</td>
-                        @endfor
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+                                            <div class="photo-date">{{ $record['date_label'] }}</div>
+                                            <div class="photo-meta">
+                                                {{ $record['time'] }} WIB ·
+                                                <span class="{{ $record['status_key'] === 'late' ? 'late' : '' }}">{{ $record['status'] }}</span>
+                                            </div>
+                                            <div class="photo-meta">{{ $record['location'] }} · {{ $record['distance'] }} m · {{ $record['source'] }}</div>
+                                        </div>
+                                    </td>
+                                @endforeach
+
+                                @for ($i = count($chunk); $i < 5; $i++)
+                                    <td>&nbsp;</td>
+                                @endfor
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endforeach
+        </div>
     @empty
         <p class="meta">Belum ada data absensi pada periode ini.</p>
     @endforelse

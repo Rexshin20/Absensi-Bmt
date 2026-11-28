@@ -244,7 +244,7 @@ class AttendanceRecapService
     private function sortGroups(array $groups): array
     {
         foreach ($groups as &$group) {
-            $label = $this->canonicalOffice($group['label']);
+            $label = self::canonicalOffice($group['label']);
 
             $group['label'] = $label;
             $group['members'] = $this->sortMembers($group['members'], self::NAME_ORDER[$label] ?? []);
@@ -252,8 +252,8 @@ class AttendanceRecapService
         unset($group);
 
         usort($groups, function (array $a, array $b): int {
-            $rankA = $this->officeRank($a['label']);
-            $rankB = $this->officeRank($b['label']);
+            $rankA = self::officeRank($a['label']);
+            $rankB = self::officeRank($b['label']);
 
             return ($rankA <=> $rankB) ?: strcasecmp($a['label'], $b['label']);
         });
@@ -261,14 +261,14 @@ class AttendanceRecapService
         return $groups;
     }
 
-    private function canonicalOffice(string $label): string
+    public static function canonicalOffice(string $label): string
     {
         $key = preg_replace('/\s+/', ' ', strtoupper(trim($label))) ?? '';
 
         return self::OFFICE_ALIASES[$key] ?? $key;
     }
 
-    private function officeRank(string $label): int
+    public static function officeRank(string $label): int
     {
         $index = array_search($label, self::OFFICE_ORDER, true);
 
@@ -280,23 +280,35 @@ class AttendanceRecapService
         $ranks = [];
 
         foreach ($order as $index => $name) {
-            $ranks[$this->normalizeName($name)] = $index;
+            $ranks[self::normalizeName($name)] = $index;
         }
 
         return $members->sort(function ($a, $b) use ($ranks): int {
-            $rankA = $ranks[$this->normalizeName($a->name)] ?? PHP_INT_MAX;
-            $rankB = $ranks[$this->normalizeName($b->name)] ?? PHP_INT_MAX;
+            $rankA = $ranks[self::normalizeName($a->name)] ?? PHP_INT_MAX;
+            $rankB = $ranks[self::normalizeName($b->name)] ?? PHP_INT_MAX;
 
             return ($rankA <=> $rankB) ?: strcasecmp($a->name, $b->name);
         })->values();
     }
 
-    private function normalizeName(string $name): string
+    public static function normalizeName(string $name): string
     {
         $upper = preg_replace('/\s+/', ' ', strtoupper(trim($name))) ?? '';
         $upper = self::NAME_ALIASES[$upper] ?? $upper;
 
         return preg_replace('/[^A-Z0-9]/', '', $upper) ?? '';
+    }
+
+    /** Peringkat nama santri dalam satu kantor, mengikuti urutan baku rekap. */
+    public static function nameRank(string $name, string $officeLabel): int
+    {
+        $ranks = [];
+
+        foreach (self::NAME_ORDER[self::canonicalOffice($officeLabel)] ?? [] as $index => $canonical) {
+            $ranks[self::normalizeName($canonical)] = $index;
+        }
+
+        return $ranks[self::normalizeName($name)] ?? PHP_INT_MAX;
     }
 
     private function groupByOffice(Collection $employees): array

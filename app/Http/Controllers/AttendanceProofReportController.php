@@ -77,7 +77,7 @@ class AttendanceProofReportController extends Controller
         $locationId = isset($validated['location_id']) ? (int) $validated['location_id'] : null;
         $office = $locationId ? OfficeLocation::find($locationId) : null;
 
-        $attendances = Attendance::with(['employee.position', 'employee.division', 'employee.officeLocation', 'officeLocation'])
+        $attendances = Attendance::with(['employee.position', 'employee.division', 'employee.officeLocation', 'employee.officeLocations', 'officeLocation'])
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->when($locationId, fn ($query) => $query->where('office_location_id', $locationId))
             ->orderBy('date')
@@ -102,12 +102,18 @@ class AttendanceProofReportController extends Controller
 
             $hasPhoto = (bool) $attendance->photo_path;
 
+            $primaryOffice = $employee->officeLocation?->name
+                ?? $employee->officeLocations->first()?->name
+                ?? $attendance->officeLocation?->name
+                ?? 'Tanpa lokasi kantor';
+
             $rows[] = [
                 'employee_id' => $employee->id,
                 'name' => $employee->name,
                 'position' => $employee->position?->name ?? 'Tanpa jabatan',
                 'division' => $employee->division?->name,
                 'office' => $employee->officeLocation?->name ?? $attendance->officeLocation?->name ?? '—',
+                'office_key' => AttendanceRecapService::canonicalOffice($primaryOffice),
                 'date' => $attendance->date->format('Y-m-d'),
                 'date_label' => self::DAY_NAMES[$attendance->date->isoWeekday()].', '.$attendance->date->format('d/m/Y'),
                 'time' => $attendance->check_in_time->format('H:i'),
@@ -145,6 +151,7 @@ class AttendanceProofReportController extends Controller
                     'position' => $row['position'],
                     'division' => $row['division'],
                     'office' => $row['office'],
+                    'office_key' => $row['office_key'],
                     'locations' => [],
                     'records' => [],
                     'present' => 0,
@@ -173,6 +180,50 @@ class AttendanceProofReportController extends Controller
         }
         unset($group);
 
+        $officeGroups = [];
+
+        foreach ($groups as $group) {
+            $label = $group['office_key'];
+
+            if (! isset($officeGroups[$label])) {
+                $officeGroups[$label] = [
+                    'label' => $label,
+                    'members' => [],
+                    'summary' => [
+                        'records' => 0,
+                        'with_photo' => 0,
+                        'without_photo' => 0,
+                        'present' => 0,
+                        'late' => 0,
+                    ],
+                ];
+            }
+
+            $officeGroups[$label]['members'][] = $group;
+            $officeGroups[$label]['summary']['records'] += count($group['records']);
+            $officeGroups[$label]['summary']['with_photo'] += $group['with_photo'];
+            $officeGroups[$label]['summary']['without_photo'] += $group['without_photo'];
+            $officeGroups[$label]['summary']['present'] += $group['present'];
+            $officeGroups[$label]['summary']['late'] += $group['late'];
+        }
+
+        foreach ($officeGroups as &$officeGroup) {
+            usort($officeGroup['members'], function (array $a, array $b) use ($officeGroup): int {
+                $rankA = AttendanceRecapService::nameRank($a['name'], $officeGroup['label']);
+                $rankB = AttendanceRecapService::nameRank($b['name'], $officeGroup['label']);
+
+                return ($rankA <=> $rankB) ?: strcasecmp($a['name'], $b['name']);
+            });
+        }
+        unset($officeGroup);
+
+        usort($officeGroups, function (array $a, array $b): int {
+            $rankA = AttendanceRecapService::officeRank($a['label']);
+            $rankB = AttendanceRecapService::officeRank($b['label']);
+
+            return ($rankA <=> $rankB) ?: strcasecmp($a['label'], $b['label']);
+        });
+
         return [
             'month' => $month,
             'periodLabel' => self::MONTHS[(int) $start->month].' '.$start->year,
@@ -180,6 +231,7 @@ class AttendanceProofReportController extends Controller
             'locationId' => $locationId,
             'cutoffLabel' => $cutoffLabel,
             'groups' => array_values($groups),
+            'officeGroups' => array_values($officeGroups),
             'summary' => $summary,
             'generatedAt' => now()->format('d/m/Y H:i'),
         ];

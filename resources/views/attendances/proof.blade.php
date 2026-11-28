@@ -17,6 +17,9 @@
         .proof-summary-card { padding: 0.875rem 1rem; border: 1px solid var(--divider); border-radius: var(--radius); background: var(--bg-paper); }
         .proof-summary-value { display: block; color: var(--text-primary); font-size: 1.5rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
         .proof-summary-label { color: var(--text-secondary); font-size: 0.75rem; }
+        .proof-office { margin-bottom: 1.5rem; }
+        .proof-office-head { padding: 0.625rem 0.875rem; margin-bottom: 0.75rem; border: 1px solid var(--divider); border-left: 4px solid var(--primary-main); border-radius: var(--radius); background: var(--bg-paper); font-weight: 600; }
+        .proof-office-summary { margin-left: 0.5rem; color: var(--text-secondary); font-size: 0.8125rem; font-weight: 400; }
         .proof-employee { margin-bottom: 1rem; }
         .proof-employee:last-child { margin-bottom: 0; }
         .proof-employee-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--divider); }
@@ -110,61 +113,75 @@
                     </div>
                 </div>
                 <div class="card-body">
-                    @forelse ($groups as $group)
-                        <div class="card proof-employee">
-                            <div class="proof-employee-head">
-                                <div>
-                                    <div class="proof-employee-name">{{ $group['name'] }}</div>
-                                    <div class="proof-employee-meta">
-                                        @if ($group['division'])
-                                            {{ $group['division'] }} ·
-                                        @endif
-                                        {{ $group['office'] }}
+                    @forelse ($officeGroups as $officeGroup)
+                        <div class="proof-office">
+                            <div class="proof-office-head">
+                                {{ strtoupper($officeGroup['label']) }}
+                                <span class="proof-office-summary">
+                                    {{ $officeGroup['summary']['records'] }} absensi ·
+                                    {{ $officeGroup['summary']['present'] }} hadir,
+                                    {{ $officeGroup['summary']['late'] }} terlambat ·
+                                    {{ $officeGroup['summary']['with_photo'] }}/{{ $officeGroup['summary']['records'] }} foto
+                                </span>
+                            </div>
+
+                            @foreach ($officeGroup['members'] as $group)
+                                <div class="card proof-employee">
+                                    <div class="proof-employee-head">
+                                        <div>
+                                            <div class="proof-employee-name">{{ $group['name'] }}</div>
+                                            <div class="proof-employee-meta">
+                                                @if ($group['division'])
+                                                    {{ $group['division'] }} ·
+                                                @endif
+                                                {{ $group['office'] }}
+                                            </div>
+                                        </div>
+                                        <div class="proof-chips">
+                                            <span class="chip chip-sm chip-success">{{ $group['present'] }} Hadir</span>
+                                            <span class="chip chip-sm chip-error">{{ $group['late'] }} Terlambat</span>
+                                            <span class="chip chip-sm">{{ $group['with_photo'] }}/{{ count($group['records']) }} Foto</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="proof-grid">
+                                        @foreach ($group['records'] as $record)
+                                            <article class="proof-card">
+                                                @if ($record['photo_url'])
+                                                    <a href="{{ $record['photo_url'] }}" target="_blank" rel="noopener"
+                                                       class="proof-photo-link"
+                                                       title="Buka foto asli absensi {{ $group['name'] }} {{ $record['date_label'] }}">
+                                                        <img src="{{ $record['photo_url'] }}"
+                                                             alt="Foto absensi {{ $group['name'] }} {{ $record['date_label'] }}"
+                                                             loading="lazy">
+                                                    </a>
+                                                @else
+                                                    <div class="proof-photo-empty">
+                                                        <x-icon name="ImageOffOutline" size="28" class="icon" />
+                                                        <span>Foto tidak tersedia</span>
+                                                    </div>
+                                                @endif
+
+                                                <div class="proof-card-body">
+                                                    <div class="proof-date">{{ $record['date_label'] }}</div>
+                                                    <div class="proof-time">{{ $record['time'] }} WIB</div>
+                                                    <div class="proof-meta-line">
+                                                        <span class="chip chip-sm {{ $record['status_key'] === 'late' ? 'chip-error' : 'chip-success' }}">
+                                                            {{ $record['status'] }}
+                                                        </span>
+                                                        <span>{{ $record['source'] }}</span>
+                                                    </div>
+                                                    <div class="proof-meta-line">
+                                                        <span>{{ $record['location'] }}</span>
+                                                        <strong>{{ $record['distance'] }} m</strong>
+                                                    </div>
+                                                    <div class="proof-coordinates">GPS {{ $record['coordinates'] }}</div>
+                                                </div>
+                                            </article>
+                                        @endforeach
                                     </div>
                                 </div>
-                                <div class="proof-chips">
-                                    <span class="chip chip-sm chip-success">{{ $group['present'] }} Hadir</span>
-                                    <span class="chip chip-sm chip-error">{{ $group['late'] }} Terlambat</span>
-                                    <span class="chip chip-sm">{{ $group['with_photo'] }}/{{ count($group['records']) }} Foto</span>
-                                </div>
-                            </div>
-
-                            <div class="proof-grid">
-                                @foreach ($group['records'] as $record)
-                                    <article class="proof-card">
-                                        @if ($record['photo_url'])
-                                            <a href="{{ $record['photo_url'] }}" target="_blank" rel="noopener"
-                                               class="proof-photo-link"
-                                               title="Buka foto asli absensi {{ $group['name'] }} {{ $record['date_label'] }}">
-                                                <img src="{{ $record['photo_url'] }}"
-                                                     alt="Foto absensi {{ $group['name'] }} {{ $record['date_label'] }}"
-                                                     loading="lazy">
-                                            </a>
-                                        @else
-                                            <div class="proof-photo-empty">
-                                                <x-icon name="ImageOffOutline" size="28" class="icon" />
-                                                <span>Foto tidak tersedia</span>
-                                            </div>
-                                        @endif
-
-                                        <div class="proof-card-body">
-                                            <div class="proof-date">{{ $record['date_label'] }}</div>
-                                            <div class="proof-time">{{ $record['time'] }} WIB</div>
-                                            <div class="proof-meta-line">
-                                                <span class="chip chip-sm {{ $record['status_key'] === 'late' ? 'chip-error' : 'chip-success' }}">
-                                                    {{ $record['status'] }}
-                                                </span>
-                                                <span>{{ $record['source'] }}</span>
-                                            </div>
-                                            <div class="proof-meta-line">
-                                                <span>{{ $record['location'] }}</span>
-                                                <strong>{{ $record['distance'] }} m</strong>
-                                            </div>
-                                            <div class="proof-coordinates">GPS {{ $record['coordinates'] }}</div>
-                                        </div>
-                                    </article>
-                                @endforeach
-                            </div>
+                            @endforeach
                         </div>
                     @empty
                         <p class="proof-note mb-0">

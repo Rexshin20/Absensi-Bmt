@@ -18,7 +18,7 @@
         .proof-summary-value { display: block; color: var(--text-primary); font-size: 1.5rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
         .proof-summary-label { color: var(--text-secondary); font-size: 0.75rem; }
         .proof-office { margin-bottom: 1.5rem; }
-        .proof-office-head { padding: 0.625rem 0.875rem; margin-bottom: 0.75rem; border: 1px solid var(--divider); border-left: 4px solid var(--primary-main); border-radius: var(--radius); background: var(--bg-paper); font-weight: 600; }
+        .proof-office-head { padding: 0.625rem 0.875rem; margin-bottom: 0.75rem; border: 1px solid var(--divider); border-radius: var(--radius); background: var(--bg-paper); font-weight: 600; text-align: center; }
         .proof-office-summary { margin-left: 0.5rem; color: var(--text-secondary); font-size: 0.8125rem; font-weight: 400; }
         .proof-employee { margin-bottom: 1rem; }
         .proof-employee:last-child { margin-bottom: 0; }

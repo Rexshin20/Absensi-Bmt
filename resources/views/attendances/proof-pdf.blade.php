@@ -61,9 +61,10 @@
             padding: 6px 8px;
             margin: 0 0 8px;
             border: 1px solid #374151;
-            background: #92d050;
+            background: transparent;
             font-size: 11px;
             font-weight: bold;
+            text-align: center;
             text-transform: uppercase;
             page-break-after: avoid;
         }

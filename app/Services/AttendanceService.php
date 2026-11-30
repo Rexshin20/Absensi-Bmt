@@ -25,22 +25,39 @@ class AttendanceService
         7 => 'Minggu',
     ];
 
-    public static function workStart(?OfficeLocation $location = null): string
+    public static function workStart(?OfficeLocation $location = null, ?Employee $employee = null): string
+    {
+        return self::workStarts($location, $employee)[0]
+            ?: self::locationWorkStart($location);
+    }
+
+    private static function locationWorkStart(?OfficeLocation $location): string
     {
         return $location?->work_start_time ?: Setting::get('work_start_time', self::DEFAULT_WORK_START);
     }
 
     /**
-     * Semua jam masuk yang berlaku pada lokasi (shift pertama dan, kalau ada, shift ke-2).
+     * Semua jam masuk yang berlaku. Jam masuk karyawan menggantikan jam lokasi
+     * bila diisi; maksimal tiga shift per karyawan (dua terakhir opsional).
      *
      * @return array<int, string>
      */
-    public static function workStarts(?OfficeLocation $location = null): array
+    public static function workStarts(?OfficeLocation $location = null, ?Employee $employee = null): array
     {
-        $starts = [self::workStart($location)];
+        $employeeStarts = array_values(array_filter([
+            $employee?->work_start_time,
+            $employee?->work_start_time_2,
+            $employee?->work_start_time_3,
+        ]));
 
-        if ($location?->work_start_time_2) {
-            $starts[] = $location->work_start_time_2;
+        if ($employeeStarts !== []) {
+            $starts = $employeeStarts;
+        } else {
+            $starts = [self::locationWorkStart($location)];
+
+            if ($location?->work_start_time_2) {
+                $starts[] = $location->work_start_time_2;
+            }
         }
 
         $starts = array_values(array_unique($starts));
@@ -50,9 +67,9 @@ class AttendanceService
     }
 
     /** Pilih jam masuk shift yang paling dekat dengan waktu absen (seri → shift lebih awal). */
-    public static function nearestWorkStart(?OfficeLocation $location, CarbonInterface $at): string
+    public static function nearestWorkStart(?OfficeLocation $location, CarbonInterface $at, ?Employee $employee = null): string
     {
-        $starts = self::workStarts($location);
+        $starts = self::workStarts($location, $employee);
         $minutes = ((int) $at->format('H') * 60) + (int) $at->format('i');
 
         $best = $starts[0];
@@ -195,7 +212,7 @@ class AttendanceService
 
         $location = $matched;
         $distance = $matchedDistance;
-        $workStart = self::nearestWorkStart($location, $at);
+        $workStart = self::nearestWorkStart($location, $at, $employee);
 
         return Attendance::create([
             'employee_id' => $employee->id,

@@ -65,7 +65,8 @@ class AuthController extends Controller
 
         return response()->json([
             'user' => $this->userPayload($user),
-            'work_start' => AttendanceService::workStart($employee?->officeLocation),
+            'work_start' => AttendanceService::workStart($employee?->officeLocation, $employee),
+            'work_starts' => AttendanceService::workStarts($employee?->officeLocation, $employee),
             'work_days' => $employee
                 ? AttendanceService::employeeWorkDays($employee)
                 : AttendanceService::workDays(),

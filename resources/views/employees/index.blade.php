@@ -56,6 +56,7 @@
                             <th>Karyawan</th>
                             <th>Divisi</th>
                             <th>Lokasi Kantor</th>
+                            <th>Jam Masuk</th>
                             <th class="align-center">Status</th>
                             <th class="align-right" data-no-sort data-no-search>Aksi</th>
                         </tr>
@@ -72,6 +73,7 @@
                                         {{ $employee->officeLocations->pluck('name')->join(', ') ?: ($employee->officeLocation?->name ?? '—') }}
                                     </span>
                                 </td>
+                                <td><span class="text-body2">{{ $employee->work_start_labels }}</span></td>
                                 <td class="align-center">
                                     @if ($employee->is_active)
                                         <span class="chip chip-sm chip-success">Aktif</span>
@@ -168,6 +170,47 @@
                                 <span class="text-caption" style="color: #d32f2f;">{{ $message }}</span>
                             @enderror
                             <span class="text-caption">Bisa pilih lebih dari satu lokasi tempat santri dapat absen.</span>
+                        </div>
+                    </div>
+
+                    <div class="grid-item col-12">
+                        <label class="form-label-float" style="position: static; transform: none; margin-bottom: 0.25rem;">Jam Masuk Karyawan</label>
+                        <span class="text-caption">Kosongkan untuk mengikuti jam kantor (08.00). Isi khusus untuk Toko pertanian/rempah; jam ke-2 dan ke-3 opsional.</span>
+                    </div>
+
+                    <div class="grid-item col-12 col-md-4">
+                        <div class="form-control">
+                            <label class="form-label-float" style="position: static; transform: none; margin-bottom: 0.25rem;">Jam Masuk 1</label>
+                            <input id="work_start_time" name="work_start_time" type="time"
+                                   value="{{ old('work_start_time', $editEmployee?->work_start_time) }}"
+                                   class="input @error('work_start_time') input-error @enderror">
+                            @error('work_start_time')
+                                <span class="text-caption" style="color: #d32f2f;">{{ $message }}</span>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <div class="grid-item col-12 col-md-4">
+                        <div class="form-control">
+                            <label class="form-label-float" style="position: static; transform: none; margin-bottom: 0.25rem;">Jam Masuk 2 (opsional)</label>
+                            <input id="work_start_time_2" name="work_start_time_2" type="time"
+                                   value="{{ old('work_start_time_2', $editEmployee?->work_start_time_2) }}"
+                                   class="input @error('work_start_time_2') input-error @enderror">
+                            @error('work_start_time_2')
+                                <span class="text-caption" style="color: #d32f2f;">{{ $message }}</span>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <div class="grid-item col-12 col-md-4">
+                        <div class="form-control">
+                            <label class="form-label-float" style="position: static; transform: none; margin-bottom: 0.25rem;">Jam Masuk 3 (opsional)</label>
+                            <input id="work_start_time_3" name="work_start_time_3" type="time"
+                                   value="{{ old('work_start_time_3', $editEmployee?->work_start_time_3) }}"
+                                   class="input @error('work_start_time_3') input-error @enderror">
+                            @error('work_start_time_3')
+                                <span class="text-caption" style="color: #d32f2f;">{{ $message }}</span>
+                            @enderror
                         </div>
                     </div>
 

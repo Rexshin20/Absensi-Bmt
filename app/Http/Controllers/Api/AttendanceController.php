@@ -67,8 +67,10 @@ class AttendanceController extends Controller
             'attendance' => $this->attendancePayload($attendance, $request),
             'work_start' => AttendanceService::nearestWorkStart(
                 $attendance->officeLocation,
-                $attendance->check_in_time
+                $attendance->check_in_time,
+                $employee
             ),
+            'work_starts' => AttendanceService::workStarts($attendance->officeLocation, $employee),
         ], 201);
     }
 

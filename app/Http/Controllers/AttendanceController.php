@@ -46,7 +46,8 @@ class AttendanceController extends Controller
         $attendances = Attendance::with(['employee.position', 'officeLocation'])
             ->where('date', $date)
             ->when($locationId, fn ($query) => $query->where('office_location_id', $locationId))
-            ->orderBy('check_in_time')
+            ->orderByDesc('check_in_time')
+            ->orderByDesc('id')
             ->get();
 
         $employeesQuery = Employee::with(['officeLocation', 'officeLocations'])

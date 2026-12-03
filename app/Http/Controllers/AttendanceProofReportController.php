@@ -121,8 +121,9 @@ class AttendanceProofReportController extends Controller
                 'status_key' => $attendance->status,
                 'type' => $attendance->typeLabel(),
                 'source' => $attendance->sourceLabel(),
+                'is_field' => $attendance->isFieldDuty(),
                 'location' => $attendance->isFieldDuty()
-                    ? 'Dinas Luar'.($attendance->field_note ? ' · '.$attendance->field_note : '')
+                    ? trim(($attendance->location_name ?: 'Dinas Luar').($attendance->field_note ? ' · '.$attendance->field_note : ''))
                     : ($attendance->officeLocation?->name ?? '—'),
                 'distance' => number_format($attendance->distance_m, 0, ',', '.'),
                 'coordinates' => number_format($attendance->latitude, 7, '.', ',')
@@ -166,7 +167,7 @@ class AttendanceProofReportController extends Controller
 
             $groups[$id]['records'][] = $row;
 
-            if ($row['location'] !== '—') {
+            if (! $row['is_field'] && $row['location'] !== '—') {
                 $groups[$id]['locations'][$row['location']] = true;
             }
 

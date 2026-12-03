@@ -38,6 +38,7 @@ class Attendance extends Model
         'longitude',
         'distance_m',
         'field_note',
+        'location_name',
         'photo_path',
         'source',
     ];
@@ -62,7 +63,20 @@ class Attendance extends Model
 
     public function statusLabel(): string
     {
+        if ($this->isFieldDuty()) {
+            return 'Dinas Luar';
+        }
+
         return self::STATUSES[$this->status] ?? $this->status;
+    }
+
+    public function locationLabel(): string
+    {
+        if ($this->isFieldDuty()) {
+            return $this->location_name ?: 'Lokasi GPS';
+        }
+
+        return $this->officeLocation?->name ?? '—';
     }
 
     public function typeLabel(): string

@@ -77,6 +77,7 @@ class AuthController extends Controller
                 'attendance_type' => $today->attendance_type ?? Attendance::TYPE_OFFICE,
                 'type_label' => $today->typeLabel(),
                 'note' => $today->field_note,
+                'location_name' => $today->location_name,
                 'office' => $today->officeLocation?->name,
                 'latitude' => $today->latitude,
                 'longitude' => $today->longitude,

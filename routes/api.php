@@ -14,6 +14,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/device-token', [DeviceTokenController::class, 'store']);
     Route::post('/attendance', [AttendanceController::class, 'checkIn']);
     Route::get('/attendance', [AttendanceController::class, 'index']);
+    Route::get('/geocode', [AttendanceController::class, 'geocode']);
     Route::get('/leave-types', [LeaveController::class, 'types']);
     Route::get('/leaves', [LeaveController::class, 'index']);
     Route::post('/leaves', [LeaveController::class, 'store']);

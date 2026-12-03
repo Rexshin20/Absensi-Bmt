@@ -166,7 +166,7 @@
                                                     <div class="proof-date">{{ $record['date_label'] }}</div>
                                                     <div class="proof-time">{{ $record['time'] }} WIB</div>
                                                     <div class="proof-meta-line">
-                                                        <span class="chip chip-sm {{ $record['status_key'] === 'late' ? 'chip-error' : 'chip-success' }}">
+                                                        <span class="chip chip-sm {{ $record['type'] === 'Dinas Luar' ? 'chip-warning' : ($record['status_key'] === 'late' ? 'chip-error' : 'chip-success') }}">
                                                             {{ $record['status'] }}
                                                         </span>
                                                         <span>{{ $record['type'] }} · {{ $record['source'] }}</span>
@@ -175,7 +175,6 @@
                                                         <span>{{ $record['location'] }}</span>
                                                         <strong>{{ $record['distance'] }} m</strong>
                                                     </div>
-                                                    <div class="proof-coordinates">GPS {{ $record['coordinates'] }}</div>
                                                 </div>
                                             </article>
                                         @endforeach

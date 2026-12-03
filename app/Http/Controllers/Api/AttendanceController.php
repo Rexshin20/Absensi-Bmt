@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\LeaveRequest;
 use App\Services\AttendanceService;
+use App\Services\ReverseGeocoder;
 use App\Support\WorkingDayCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -129,6 +130,21 @@ class AttendanceController extends Controller
         ]);
     }
 
+    public function geocode(Request $request, ReverseGeocoder $geocoder): JsonResponse
+    {
+        $data = $request->validate([
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+        ]);
+
+        return response()->json([
+            'location_name' => $geocoder->placeName(
+                (float) $data['latitude'],
+                (float) $data['longitude']
+            ),
+        ]);
+    }
+
     private function attendancePayload(Attendance $attendance, Request $request): array
     {
         return [
@@ -139,6 +155,7 @@ class AttendanceController extends Controller
             'attendance_type' => $attendance->attendance_type ?? Attendance::TYPE_OFFICE,
             'type_label' => $attendance->typeLabel(),
             'note' => $attendance->field_note,
+            'location_name' => $attendance->location_name,
             'office' => $attendance->officeLocation?->name,
             'latitude' => $attendance->latitude,
             'longitude' => $attendance->longitude,

@@ -85,7 +85,7 @@
             <div class="d-flex align-center justify-between flex-wrap gap-3">
                 <div>
                     <h5 class="mb-1">Absensi</h5>
-                    <p class="text-body2 mb-0">Rekap absen masuk karyawan. Absen di luar radius kantor ditolak.</p>
+                    <p class="text-body2 mb-0">Rekap absen masuk karyawan. Absen kantor dicek radius, dinas luar tetap merekam lokasi.</p>
                 </div>
             </div>
             <div class="date-row">
@@ -191,19 +191,15 @@
                                 </td>
                                 <td><span class="attendance-time">{{ $attendance->check_in_time->format('H:i') }} WIB</span></td>
                                 <td class="align-center">
-                                    <span class="chip chip-sm {{ $attendance->status === 'late' ? 'chip-error' : 'chip-success' }}">
+                                    <span class="chip chip-sm {{ $attendance->isFieldDuty() ? 'chip-warning' : ($attendance->status === 'late' ? 'chip-error' : 'chip-success') }}">
                                         {{ $attendance->statusLabel() }}
                                     </span>
                                 </td>
                                 <td>
                                     @if ($attendance->isFieldDuty())
-                                        <span class="chip chip-sm chip-warning">Dinas Luar</span>
-                                        <span class="text-body2 d-block">
-                                            {{ $attendance->field_note ?: 'Tanpa keterangan lokasi' }}
-                                        </span>
+                                        <span class="text-body2">{{ $attendance->location_name ?: 'Lokasi GPS terekam' }}</span>
                                         <span class="text-caption d-block">
-                                            GPS {{ number_format($attendance->latitude, 7, '.', ',') }},
-                                            {{ number_format($attendance->longitude, 7, '.', ',') }}
+                                            {{ $attendance->field_note ?: 'Tanpa keterangan lokasi' }}
                                         </span>
                                     @else
                                         <span class="text-body2">{{ $attendance->officeLocation?->name ?? '—' }}</span>
@@ -228,7 +224,7 @@
                                             data-status-class="{{ $attendance->status === 'late' ? 'chip-error' : 'chip-success' }}"
                                             data-type="{{ $attendance->typeLabel() }}"
                                             data-note="{{ $attendance->field_note ?: '—' }}"
-                                            data-location="{{ $attendance->officeLocation?->name ?? '—' }}"
+                                            data-location="{{ $attendance->locationLabel() }}"
                                             data-distance="{{ number_format($attendance->distance_m, 0, ',', '.') }} m dari titik kantor"
                                             data-source="{{ $attendance->sourceLabel() }}"
                                             data-coordinates="{{ number_format($attendance->latitude, 7, '.', ',') }}, {{ number_format($attendance->longitude, 7, '.', ',') }}"
@@ -400,7 +396,7 @@
                         <dd id="attendance-detail-type">—</dd>
                     </div>
                     <div>
-                        <dt>Lokasi Kantor</dt>
+                        <dt>Lokasi</dt>
                         <dd id="attendance-detail-location">—</dd>
                     </div>
                     <div>

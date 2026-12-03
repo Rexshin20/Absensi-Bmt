@@ -25,6 +25,10 @@ class AttendanceService
         7 => 'Minggu',
     ];
 
+    public function __construct(private readonly ReverseGeocoder $geocoder)
+    {
+    }
+
     public static function workStart(?OfficeLocation $location = null, ?Employee $employee = null): string
     {
         return self::workStarts($location, $employee)[0]
@@ -250,17 +254,27 @@ class AttendanceService
 
         $workStart = self::nearestWorkStart($location, $at, $employee);
 
+        // Dinas luar tidak pernah dihitung terlambat.
+        $status = $type === Attendance::TYPE_FIELD
+            ? 'present'
+            : ($at->format('H:i') > $workStart ? 'late' : 'present');
+
+        $locationName = $type === Attendance::TYPE_FIELD
+            ? $this->geocoder->placeName($latitude, $longitude)
+            : null;
+
         return Attendance::create([
             'employee_id' => $employee->id,
             'office_location_id' => $location?->id,
             'date' => $date,
             'check_in_time' => $at->format('H:i:s'),
-            'status' => $at->format('H:i') > $workStart ? 'late' : 'present',
+            'status' => $status,
             'attendance_type' => $type,
             'latitude' => $latitude,
             'longitude' => $longitude,
             'distance_m' => $distance === null ? 0 : (int) round($distance),
             'field_note' => $fieldNote,
+            'location_name' => $locationName,
             'source' => $source,
         ]);
     }

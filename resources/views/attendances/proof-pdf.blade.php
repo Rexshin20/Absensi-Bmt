@@ -222,7 +222,7 @@
                                                 {{ $record['time'] }} WIB ·
                                                 <span class="{{ $record['status_key'] === 'late' ? 'late' : '' }}">{{ $record['status'] }}</span>
                                             </div>
-                                            <div class="photo-meta">{{ $record['location'] }} · {{ $record['distance'] }} m · {{ $record['source'] }}</div>
+                                            <div class="photo-meta">{{ $record['location'] }} · {{ $record['distance'] }} m · {{ $record['type'] }} · {{ $record['source'] }}</div>
                                         </div>
                                     </td>
                                 @endforeach

@@ -22,6 +22,8 @@ class AttendanceController extends Controller
         $data = $request->validate([
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'type' => ['nullable', 'in:office,field'],
+            'note' => ['nullable', 'string', 'max:255'],
             'photo' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png', 'max:6144'],
         ], [
             'latitude.required' => 'Latitude wajib dikirim.',
@@ -30,6 +32,8 @@ class AttendanceController extends Controller
             'longitude.numeric' => 'Longitude harus berupa angka.',
             'latitude.between' => 'Latitude di luar rentang yang valid.',
             'longitude.between' => 'Longitude di luar rentang yang valid.',
+            'type.in' => 'Jenis absen tidak dikenal.',
+            'note.max' => 'Keterangan lokasi maksimal 255 karakter.',
             'photo.required' => 'Foto selfie wajib diambil sebelum absen.',
             'photo.image' => 'Lampiran harus berupa foto.',
             'photo.mimes' => 'Format foto harus JPG atau PNG.',
@@ -50,7 +54,9 @@ class AttendanceController extends Controller
                 (float) $data['latitude'],
                 (float) $data['longitude'],
                 now(),
-                'android'
+                'android',
+                $data['type'] ?? Attendance::TYPE_OFFICE,
+                $data['note'] ?? null
             );
         } catch (CheckInFailed $exception) {
             return response()->json(['message' => $exception->getMessage()], 422);
@@ -63,7 +69,9 @@ class AttendanceController extends Controller
         }
 
         return response()->json([
-            'message' => 'Absen berhasil dicatat.',
+            'message' => $attendance->isFieldDuty()
+                ? 'Absen dinas luar berhasil dicatat.'
+                : 'Absen berhasil dicatat.',
             'attendance' => $this->attendancePayload($attendance, $request),
             'work_start' => AttendanceService::nearestWorkStart(
                 $attendance->officeLocation,
@@ -128,7 +136,12 @@ class AttendanceController extends Controller
             'date' => $attendance->date->format('Y-m-d'),
             'check_in_time' => $attendance->check_in_time->format('H:i'),
             'status' => $attendance->statusLabel(),
+            'attendance_type' => $attendance->attendance_type ?? Attendance::TYPE_OFFICE,
+            'type_label' => $attendance->typeLabel(),
+            'note' => $attendance->field_note,
             'office' => $attendance->officeLocation?->name,
+            'latitude' => $attendance->latitude,
+            'longitude' => $attendance->longitude,
             'distance_m' => $attendance->distance_m,
             'source' => $attendance->sourceLabel(),
             'photo_url' => $attendance->photoUrl(),

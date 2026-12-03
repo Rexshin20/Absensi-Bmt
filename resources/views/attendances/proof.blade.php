@@ -169,7 +169,7 @@
                                                         <span class="chip chip-sm {{ $record['status_key'] === 'late' ? 'chip-error' : 'chip-success' }}">
                                                             {{ $record['status'] }}
                                                         </span>
-                                                        <span>{{ $record['source'] }}</span>
+                                                        <span>{{ $record['type'] }} · {{ $record['source'] }}</span>
                                                     </div>
                                                     <div class="proof-meta-line">
                                                         <span>{{ $record['location'] }}</span>

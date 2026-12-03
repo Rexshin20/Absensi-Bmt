@@ -8,6 +8,10 @@ use Illuminate\Support\Facades\URL;
 
 class Attendance extends Model
 {
+    public const TYPE_OFFICE = 'office';
+
+    public const TYPE_FIELD = 'field';
+
     public const STATUSES = [
         'present' => 'Hadir',
         'late' => 'Terlambat',
@@ -18,15 +22,22 @@ class Attendance extends Model
         'android' => 'Android',
     ];
 
+    public const TYPES = [
+        self::TYPE_OFFICE => 'Kantor',
+        self::TYPE_FIELD => 'Dinas Luar',
+    ];
+
     protected $fillable = [
         'employee_id',
         'office_location_id',
         'date',
         'check_in_time',
         'status',
+        'attendance_type',
         'latitude',
         'longitude',
         'distance_m',
+        'field_note',
         'photo_path',
         'source',
     ];
@@ -52,6 +63,16 @@ class Attendance extends Model
     public function statusLabel(): string
     {
         return self::STATUSES[$this->status] ?? $this->status;
+    }
+
+    public function typeLabel(): string
+    {
+        return self::TYPES[$this->attendance_type] ?? self::TYPES[self::TYPE_OFFICE];
+    }
+
+    public function isFieldDuty(): bool
+    {
+        return $this->attendance_type === self::TYPE_FIELD;
     }
 
     public function sourceLabel(): string

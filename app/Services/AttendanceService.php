@@ -138,10 +138,18 @@ class AttendanceService
         float $latitude,
         float $longitude,
         ?CarbonInterface $at = null,
-        string $source = 'web'
+        string $source = 'web',
+        string $type = Attendance::TYPE_OFFICE,
+        ?string $fieldNote = null
     ): Attendance {
         $at = Carbon::parse($at ?? now());
         $date = $at->toDateString();
+        $type = $type === Attendance::TYPE_FIELD ? Attendance::TYPE_FIELD : Attendance::TYPE_OFFICE;
+        $fieldNote = $type === Attendance::TYPE_FIELD
+            && $fieldNote !== null
+            && trim($fieldNote) !== ''
+            ? trim($fieldNote)
+            : null;
 
         if (! $employee->is_active) {
             throw new CheckInFailed('Karyawan ini sudah tidak aktif.');
@@ -151,7 +159,7 @@ class AttendanceService
             ->filter(fn (OfficeLocation $location) => $location->latitude !== null && $location->longitude !== null)
             ->values();
 
-        if ($locations->isEmpty()) {
+        if ($locations->isEmpty() && $type === Attendance::TYPE_OFFICE) {
             throw new CheckInFailed('Lokasi kantor ' . $employee->name . ' belum diatur. Hubungi admin.');
         }
 
@@ -175,54 +183,84 @@ class AttendanceService
         );
 
         if ($workingLocations->isEmpty()) {
-            throw new CheckInFailed(self::DAY_NAMES[$today] . ' adalah hari libur kantor.');
-        }
-
-        $nearest = null;
-        $nearestDistance = INF;
-        $matched = null;
-        $matchedDistance = INF;
-
-        foreach ($workingLocations as $candidate) {
-            $candidateDistance = self::distanceInMeters(
-                $latitude,
-                $longitude,
-                (float) $candidate->latitude,
-                (float) $candidate->longitude
-            );
-
-            if ($candidateDistance < $nearestDistance) {
-                $nearest = $candidate;
-                $nearestDistance = $candidateDistance;
+            // Karyawan tanpa kantor tetap boleh dinas luar mengikuti hari kerja global.
+            if ($type === Attendance::TYPE_OFFICE || $locations->isNotEmpty()) {
+                throw new CheckInFailed(self::DAY_NAMES[$today] . ' adalah hari libur kantor.');
             }
 
-            if ($candidateDistance <= (int) $candidate->radius_m && $candidateDistance < $matchedDistance) {
-                $matched = $candidate;
-                $matchedDistance = $candidateDistance;
+            if (! in_array($today, self::workDays(), true)) {
+                throw new CheckInFailed(self::DAY_NAMES[$today] . ' adalah hari libur kantor.');
             }
         }
 
-        if (! $matched || ! $nearest) {
-            throw new CheckInFailed(sprintf(
-                'Absen ditolak: %s m dari titik kantor terdekat, maksimal %s m.',
-                number_format($nearestDistance, 0, ',', '.'),
-                number_format((int) $nearest->radius_m, 0, ',', '.')
-            ));
+        $location = null;
+        $distance = null;
+
+        if ($type === Attendance::TYPE_OFFICE) {
+            $nearest = null;
+            $nearestDistance = INF;
+            $matched = null;
+            $matchedDistance = INF;
+
+            foreach ($workingLocations as $candidate) {
+                $candidateDistance = self::distanceInMeters(
+                    $latitude,
+                    $longitude,
+                    (float) $candidate->latitude,
+                    (float) $candidate->longitude
+                );
+
+                if ($candidateDistance < $nearestDistance) {
+                    $nearest = $candidate;
+                    $nearestDistance = $candidateDistance;
+                }
+
+                if ($candidateDistance <= (int) $candidate->radius_m && $candidateDistance < $matchedDistance) {
+                    $matched = $candidate;
+                    $matchedDistance = $candidateDistance;
+                }
+            }
+
+            if (! $matched || ! $nearest) {
+                throw new CheckInFailed(sprintf(
+                    'Absen ditolak: %s m dari titik kantor terdekat, maksimal %s m.',
+                    number_format($nearestDistance, 0, ',', '.'),
+                    number_format((int) $nearest->radius_m, 0, ',', '.')
+                ));
+            }
+
+            $location = $matched;
+            $distance = $matchedDistance;
+        } else {
+            // Dinas luar: tanpa batas radius, cukup catat kantor terdekat untuk laporan.
+            foreach ($workingLocations as $candidate) {
+                $candidateDistance = self::distanceInMeters(
+                    $latitude,
+                    $longitude,
+                    (float) $candidate->latitude,
+                    (float) $candidate->longitude
+                );
+
+                if ($distance === null || $candidateDistance < $distance) {
+                    $location = $candidate;
+                    $distance = $candidateDistance;
+                }
+            }
         }
 
-        $location = $matched;
-        $distance = $matchedDistance;
         $workStart = self::nearestWorkStart($location, $at, $employee);
 
         return Attendance::create([
             'employee_id' => $employee->id,
-            'office_location_id' => $location->id,
+            'office_location_id' => $location?->id,
             'date' => $date,
             'check_in_time' => $at->format('H:i:s'),
             'status' => $at->format('H:i') > $workStart ? 'late' : 'present',
+            'attendance_type' => $type,
             'latitude' => $latitude,
             'longitude' => $longitude,
-            'distance_m' => (int) round($distance),
+            'distance_m' => $distance === null ? 0 : (int) round($distance),
+            'field_note' => $fieldNote,
             'source' => $source,
         ]);
     }

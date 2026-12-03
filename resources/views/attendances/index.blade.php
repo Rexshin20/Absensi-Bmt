@@ -196,10 +196,21 @@
                                     </span>
                                 </td>
                                 <td>
-                                    <span class="text-body2">{{ $attendance->officeLocation?->name ?? '—' }}</span>
-                                    <span class="text-caption d-block">
-                                        {{ number_format($attendance->distance_m, 0, ',', '.') }} m dari titik kantor
-                                    </span>
+                                    @if ($attendance->isFieldDuty())
+                                        <span class="chip chip-sm chip-warning">Dinas Luar</span>
+                                        <span class="text-body2 d-block">
+                                            {{ $attendance->field_note ?: 'Tanpa keterangan lokasi' }}
+                                        </span>
+                                        <span class="text-caption d-block">
+                                            GPS {{ number_format($attendance->latitude, 7, '.', ',') }},
+                                            {{ number_format($attendance->longitude, 7, '.', ',') }}
+                                        </span>
+                                    @else
+                                        <span class="text-body2">{{ $attendance->officeLocation?->name ?? '—' }}</span>
+                                        <span class="text-caption d-block">
+                                            {{ number_format($attendance->distance_m, 0, ',', '.') }} m dari titik kantor
+                                        </span>
+                                    @endif
                                 </td>
                                 <td class="align-right">
                                     <span class="chip chip-sm chip-secondary">{{ $attendance->sourceLabel() }}</span>
@@ -215,6 +226,8 @@
                                             data-time="{{ $attendance->check_in_time->format('H:i') }} WIB"
                                             data-status="{{ $attendance->statusLabel() }}"
                                             data-status-class="{{ $attendance->status === 'late' ? 'chip-error' : 'chip-success' }}"
+                                            data-type="{{ $attendance->typeLabel() }}"
+                                            data-note="{{ $attendance->field_note ?: '—' }}"
                                             data-location="{{ $attendance->officeLocation?->name ?? '—' }}"
                                             data-distance="{{ number_format($attendance->distance_m, 0, ',', '.') }} m dari titik kantor"
                                             data-source="{{ $attendance->sourceLabel() }}"
@@ -383,6 +396,10 @@
                         <dd id="attendance-detail-time">—</dd>
                     </div>
                     <div>
+                        <dt>Jenis Absen</dt>
+                        <dd id="attendance-detail-type">—</dd>
+                    </div>
+                    <div>
                         <dt>Lokasi Kantor</dt>
                         <dd id="attendance-detail-location">—</dd>
                     </div>
@@ -393,6 +410,10 @@
                     <div>
                         <dt>Sumber Absensi</dt>
                         <dd id="attendance-detail-source">—</dd>
+                    </div>
+                    <div class="attendance-detail-wide">
+                        <dt>Keterangan Dinas Luar</dt>
+                        <dd id="attendance-detail-note">—</dd>
                     </div>
                     <div class="attendance-detail-wide">
                         <dt>Koordinat GPS</dt>
@@ -418,6 +439,8 @@
                     'employee',
                     'date',
                     'time',
+                    'type',
+                    'note',
                     'location',
                     'distance',
                     'source',

@@ -41,6 +41,8 @@ class AttendanceDetailTest extends TestCase
         $this->actingAs($admin)
             ->get(route('attendances.index'))
             ->assertOk()
+            ->assertSee('data-default-order="1,desc"', false)
+            ->assertSee('data-order="080000"', false)
             ->assertSee('data-attendance-detail', false)
             ->assertSee('data-employee="Karyawan Detail"', false)
             ->assertSee('attendance-detail-modal', false)

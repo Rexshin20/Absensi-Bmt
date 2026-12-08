@@ -167,6 +167,7 @@
                     </div>
                 </div>
                 <table class="table attendance-table" data-table
+                       data-default-order="1,desc"
                        data-export
                        data-export-title="Rekap Absensi Harian"
                        data-export-message="Tanggal {{ $dateLabel }} — {{ $selectedLocation?->name ?? 'Semua lokasi kantor' }} — batas jam masuk {{ $workStart }} WIB"
@@ -189,7 +190,7 @@
                                 <td>
                                     <span class="attendance-name">{{ $attendance->employee->name }}</span>
                                 </td>
-                                <td><span class="attendance-time">{{ $attendance->check_in_time->format('H:i') }} WIB</span></td>
+                                <td data-order="{{ $attendance->check_in_time->format('His') }}"><span class="attendance-time">{{ $attendance->check_in_time->format('H:i') }} WIB</span></td>
                                 <td class="align-center">
                                     <span class="chip chip-sm {{ $attendance->isFieldDuty() ? 'chip-warning' : ($attendance->status === 'late' ? 'chip-error' : 'chip-success') }}">
                                         {{ $attendance->statusLabel() }}

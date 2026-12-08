@@ -157,6 +157,17 @@
       language: Object.assign({}, LANGUAGE, { emptyTable: emptyText }),
     };
 
+    const defaultOrder = table.getAttribute('data-default-order');
+    if (defaultOrder) {
+      const parts = defaultOrder.split(',');
+      const columnIndex = parseInt(parts[0], 10);
+      const direction = parts[1] === 'desc' ? 'desc' : 'asc';
+
+      if (!Number.isNaN(columnIndex)) {
+        options.order = [[columnIndex, direction]];
+      }
+    }
+
     if (table.hasAttribute('data-export')) {
       options.layout = buildExportLayout(table);
     }

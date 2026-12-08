@@ -73,7 +73,10 @@
                                         {{ $employee->officeLocations->pluck('name')->join(', ') ?: ($employee->officeLocation?->name ?? '—') }}
                                     </span>
                                 </td>
-                                <td><span class="text-body2">{{ $employee->work_start_labels }}</span></td>
+                                <td>
+                                    <span class="text-body2">{{ $employee->work_start_labels }}</span>
+                                    <div class="text-caption">Maks {{ $employee->max_check_ins_label }}x absen/hari</div>
+                                </td>
                                 <td class="align-center">
                                     @if ($employee->is_active)
                                         <span class="chip chip-sm chip-success">Aktif</span>
@@ -211,6 +214,28 @@
                             @error('work_start_time_3')
                                 <span class="text-caption" style="color: #d32f2f;">{{ $message }}</span>
                             @enderror
+                        </div>
+                    </div>
+
+                    <div class="grid-item col-12 col-md-4">
+                        <div class="form-control">
+                            <label class="form-label-float" style="position: static; transform: none; margin-bottom: 0.25rem;" for="max_check_ins_per_day">Maksimal Absen per Hari</label>
+                            <select id="max_check_ins_per_day" name="max_check_ins_per_day"
+                                    class="input @error('max_check_ins_per_day') input-error @enderror">
+                                <option value="" @selected((string) old('max_check_ins_per_day', $editEmployee?->max_check_ins_per_day ?? '') === '')>
+                                    Otomatis (ikut jumlah jam masuk)
+                                </option>
+                                @foreach ([1, 2, 3] as $count)
+                                    <option value="{{ $count }}"
+                                        @selected((string) old('max_check_ins_per_day', $editEmployee?->max_check_ins_per_day ?? '') === (string) $count)>
+                                        {{ $count }} kali sehari
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('max_check_ins_per_day')
+                                <span class="text-caption" style="color: #d32f2f;">{{ $message }}</span>
+                            @enderror
+                            <span class="text-caption">Pilih 2–3 kali, lalu isi Jam Masuk 2/3 agar status shift dihitung benar.</span>
                         </div>
                     </div>
 

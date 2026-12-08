@@ -22,6 +22,10 @@ class EmployeeController extends Controller
                 'work_start_labels',
                 implode(' / ', AttendanceService::workStarts($employee->officeLocation, $employee))
             );
+            $employee->setAttribute(
+                'max_check_ins_label',
+                AttendanceService::maxCheckInsPerDay($employee->officeLocation, $employee)
+            );
         });
 
         $editEmployee = $request->filled('edit')
@@ -90,6 +94,7 @@ class EmployeeController extends Controller
             'work_start_time' => ['nullable', 'date_format:H:i'],
             'work_start_time_2' => ['nullable', 'date_format:H:i'],
             'work_start_time_3' => ['nullable', 'date_format:H:i'],
+            'max_check_ins_per_day' => ['nullable', 'integer', 'between:1,3'],
             'phone' => ['nullable', 'string', 'max:20'],
             'join_date' => ['nullable', 'date'],
             'is_active' => ['nullable', 'boolean'],
@@ -104,6 +109,7 @@ class EmployeeController extends Controller
             'work_start_time.date_format' => 'Format jam masuk pertama tidak valid.',
             'work_start_time_2.date_format' => 'Format jam masuk ke-2 tidak valid.',
             'work_start_time_3.date_format' => 'Format jam masuk ke-3 tidak valid.',
+            'max_check_ins_per_day.between' => 'Pilihan maksimal absen per hari tidak valid.',
             'phone.max' => 'No. HP maksimal 20 karakter.',
             'join_date.date' => 'Tanggal masuk tidak valid.',
             'is_active.boolean' => 'Status tidak valid.',
@@ -113,6 +119,10 @@ class EmployeeController extends Controller
 
         foreach (['work_start_time', 'work_start_time_2', 'work_start_time_3'] as $field) {
             $data[$field] = ($data[$field] ?? null) ?: null;
+        }
+
+        if (array_key_exists('max_check_ins_per_day', $data)) {
+            $data['max_check_ins_per_day'] = $data['max_check_ins_per_day'] ?: null;
         }
 
         return $data;

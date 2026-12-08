@@ -98,9 +98,13 @@ class AttendanceService
         return ((int) $hour * 60) + (int) $minute;
     }
 
-    /** Batas absen masuk per hari mengikuti jumlah jam masuk yang diisi. */
+    /** Batas absen masuk per hari: pilihan akun, atau ikut jumlah jam masuk. */
     public static function maxCheckInsPerDay(?OfficeLocation $location = null, ?Employee $employee = null): int
     {
+        if ($employee?->max_check_ins_per_day !== null) {
+            return max(1, min(3, (int) $employee->max_check_ins_per_day));
+        }
+
         return max(1, count(self::workStarts($location, $employee)));
     }
 
@@ -256,7 +260,7 @@ class AttendanceService
 
         $workStarts = self::workStarts($location, $employee);
         $workStart = self::nearestWorkStart($location, $at, $employee);
-        $maxCheckIns = max(1, count($workStarts));
+        $maxCheckIns = self::maxCheckInsPerDay($location, $employee);
 
         $todayAttendances = Attendance::query()
             ->with('officeLocation')

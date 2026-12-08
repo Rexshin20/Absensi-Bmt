@@ -112,6 +112,52 @@ class MultiShiftAttendanceTest extends TestCase
             ->assertJsonCount(3, 'today_attendances');
     }
 
+    public function test_max_check_ins_can_be_limited_per_account(): void
+    {
+        [$employee, $office] = $this->employeeWithShifts(['08:00', '13:00', '16:00']);
+        $employee->update(['max_check_ins_per_day' => 2]);
+        $service = app(AttendanceService::class);
+        $day = now()->setTime(8, 0);
+
+        $service->checkIn($employee, $office->latitude, $office->longitude, $day);
+        $service->checkIn($employee, $office->latitude, $office->longitude, $day->copy()->setTime(13, 0));
+
+        $this->assertSame(2, AttendanceService::maxCheckInsPerDay($office, $employee));
+
+        $this->expectException(CheckInFailed::class);
+        $this->expectExceptionMessage('maksimal 2 shift');
+
+        $service->checkIn($employee, $office->latitude, $office->longitude, $day->copy()->setTime(16, 0));
+    }
+
+    public function test_max_check_ins_choice_is_saved_from_employee_form(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin BMT',
+            'email' => 'admin@example.test',
+            'role' => 'admin',
+            'password' => Hash::make('password'),
+        ]);
+        [$employee, $office] = $this->employeeWithShifts(['08:00', '13:00', '16:00']);
+
+        $this->actingAs($admin)
+            ->put(route('employees.update', $employee), [
+                'name' => $employee->name,
+                'office_location_ids' => [$office->id],
+                'work_start_time' => '08:00',
+                'work_start_time_2' => '13:00',
+                'work_start_time_3' => '16:00',
+                'max_check_ins_per_day' => 2,
+                'is_active' => '1',
+            ])
+            ->assertRedirect(route('employees.index'));
+
+        $this->assertDatabaseHas('employees', [
+            'id' => $employee->id,
+            'max_check_ins_per_day' => 2,
+        ]);
+    }
+
     public function test_recap_counts_multiple_check_ins_as_one_day(): void
     {
         [$employee, $office] = $this->employeeWithShifts(['08:00', '13:00']);

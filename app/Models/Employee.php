@@ -18,6 +18,7 @@ class Employee extends Model
         'work_start_time',
         'work_start_time_2',
         'work_start_time_3',
+        'max_check_ins_per_day',
         'phone',
         'join_date',
         'is_active',
@@ -26,6 +27,7 @@ class Employee extends Model
     protected $casts = [
         'join_date' => 'date',
         'is_active' => 'boolean',
+        'max_check_ins_per_day' => 'integer',
     ];
 
     public function position(): BelongsTo

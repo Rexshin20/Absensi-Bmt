@@ -61,8 +61,8 @@ class AttendanceController extends Controller
         $employees = (clone $employeesQuery)->orderBy('name')->get();
 
         $activeCount = $employeesQuery->count();
-        $presentCount = $attendances->where('status', 'present')->count();
-        $lateCount = $attendances->where('status', 'late')->count();
+        $presentCount = $attendances->where('status', 'present')->pluck('employee_id')->unique()->count();
+        $lateCount = $attendances->where('status', 'late')->pluck('employee_id')->unique()->count();
         $missingCount = max(0, $activeCount - $attendances->pluck('employee_id')->unique()->count());
         $officeLocations = OfficeLocation::orderBy('name')->get();
 

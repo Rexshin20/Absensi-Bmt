@@ -59,32 +59,41 @@ class AuthController extends Controller
         $user = $request->user()->load('employee.officeLocation', 'employee.officeLocations', 'employee.position', 'employee.division');
         $employee = $user->employee;
 
-        $today = Attendance::where('employee_id', $employee?->id)
+        $todayAttendances = Attendance::with('officeLocation')
+            ->where('employee_id', $employee?->id)
             ->where('date', now()->toDateString())
-            ->first();
+            ->orderBy('check_in_time')
+            ->get();
+
+        $maxCheckIns = $employee
+            ? AttendanceService::maxCheckInsPerDay($employee->officeLocation, $employee)
+            : 1;
+        $checkedInCount = $todayAttendances->count();
+        $remainingCheckIns = max(0, $maxCheckIns - $checkedInCount);
+        $workStarts = AttendanceService::workStarts($employee?->officeLocation, $employee);
+        $nextWorkStart = $workStarts[min($checkedInCount, max(0, count($workStarts) - 1))] ?? null;
+
+        // APK lama mengunci tombol absen saat "today" tidak null. Kirim null
+        // selama masih ada shift tersisa agar APK lama tetap bisa absen lagi.
+        $compatToday = $remainingCheckIns === 0 ? $todayAttendances->last() : null;
 
         return response()->json([
             'user' => $this->userPayload($user),
-            'work_start' => AttendanceService::workStart($employee?->officeLocation, $employee),
-            'work_starts' => AttendanceService::workStarts($employee?->officeLocation, $employee),
+            'work_start' => $nextWorkStart ?? AttendanceService::workStart($employee?->officeLocation, $employee),
+            'work_starts' => $workStarts,
+            'next_work_start' => $nextWorkStart,
             'work_days' => $employee
                 ? AttendanceService::employeeWorkDays($employee)
                 : AttendanceService::workDays(),
-            'today' => $today ? [
-                'date' => $today->date->format('Y-m-d'),
-                'check_in_time' => $today->check_in_time->format('H:i'),
-                'status' => $today->statusLabel(),
-                'attendance_type' => $today->attendance_type ?? Attendance::TYPE_OFFICE,
-                'type_label' => $today->typeLabel(),
-                'note' => $today->field_note,
-                'location_name' => $today->location_name,
-                'office' => $today->officeLocation?->name,
-                'latitude' => $today->latitude,
-                'longitude' => $today->longitude,
-                'distance_m' => $today->distance_m,
-                'source' => $today->sourceLabel(),
-                'photo_url' => $today->photoUrl(),
-            ] : null,
+            'today' => $compatToday ? $this->todayPayload($compatToday) : null,
+            'today_attendances' => $todayAttendances
+                ->map(fn (Attendance $attendance) => $this->todayPayload($attendance))
+                ->values()
+                ->all(),
+            'max_check_ins' => $maxCheckIns,
+            'checked_in_count' => $checkedInCount,
+            'remaining_check_ins' => $remainingCheckIns,
+            'can_check_in' => $remainingCheckIns > 0,
         ]);
     }
 
@@ -94,6 +103,25 @@ class AuthController extends Controller
         $request->user()->currentAccessToken()->delete();
 
         return response()->json(['message' => 'Logout berhasil.']);
+    }
+
+    private function todayPayload(Attendance $attendance): array
+    {
+        return [
+            'date' => $attendance->date->format('Y-m-d'),
+            'check_in_time' => $attendance->check_in_time->format('H:i'),
+            'status' => $attendance->statusLabel(),
+            'attendance_type' => $attendance->attendance_type ?? Attendance::TYPE_OFFICE,
+            'type_label' => $attendance->typeLabel(),
+            'note' => $attendance->field_note,
+            'location_name' => $attendance->location_name,
+            'office' => $attendance->officeLocation?->name,
+            'latitude' => $attendance->latitude,
+            'longitude' => $attendance->longitude,
+            'distance_m' => $attendance->distance_m,
+            'source' => $attendance->sourceLabel(),
+            'photo_url' => $attendance->photoUrl(),
+        ];
     }
 
     private function userPayload($user): array

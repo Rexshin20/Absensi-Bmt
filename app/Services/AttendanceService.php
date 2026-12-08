@@ -98,6 +98,12 @@ class AttendanceService
         return ((int) $hour * 60) + (int) $minute;
     }
 
+    /** Batas absen masuk per hari mengikuti jumlah jam masuk yang diisi. */
+    public static function maxCheckInsPerDay(?OfficeLocation $location = null, ?Employee $employee = null): int
+    {
+        return max(1, count(self::workStarts($location, $employee)));
+    }
+
     public static function workDays(?OfficeLocation $location = null): array
     {
         $days = $location?->work_days;
@@ -177,10 +183,6 @@ class AttendanceService
             throw new CheckInFailed($holiday->typeLabel() . ': ' . $holiday->name);
         }
 
-        if (Attendance::where('employee_id', $employee->id)->where('date', $date)->exists()) {
-            throw new CheckInFailed($employee->name . ' sudah absen hari ini.');
-        }
-
         $today = (int) $at->isoWeekday();
         $workingLocations = $locations->filter(
             fn (OfficeLocation $location) => in_array($today, self::workDays($location), true)
@@ -252,7 +254,42 @@ class AttendanceService
             }
         }
 
+        $workStarts = self::workStarts($location, $employee);
         $workStart = self::nearestWorkStart($location, $at, $employee);
+        $maxCheckIns = max(1, count($workStarts));
+
+        $todayAttendances = Attendance::query()
+            ->with('officeLocation')
+            ->where('employee_id', $employee->id)
+            ->where('date', $date)
+            ->orderBy('check_in_time')
+            ->get();
+
+        if ($todayAttendances->count() >= $maxCheckIns) {
+            throw new CheckInFailed(sprintf(
+                '%s sudah absen %d kali hari ini (maksimal %d shift).',
+                $employee->name,
+                $todayAttendances->count(),
+                $maxCheckIns
+            ));
+        }
+
+        $sameShift = $todayAttendances->contains(function (Attendance $existing) use ($employee, $workStart) {
+            return self::nearestWorkStart($existing->officeLocation, $existing->check_in_time, $employee) === $workStart;
+        });
+
+        if ($sameShift) {
+            $shiftIndex = array_search($workStart, $workStarts, true);
+            $shiftLabel = $shiftIndex === false
+                ? $workStart
+                : 'shift '.($shiftIndex + 1).' ('.$workStart.')';
+
+            throw new CheckInFailed(sprintf(
+                '%s sudah absen untuk %s. Silakan absen di shift berikutnya.',
+                $employee->name,
+                $shiftLabel
+            ));
+        }
 
         // Dinas luar tidak pernah dihitung terlambat.
         $status = $type === Attendance::TYPE_FIELD

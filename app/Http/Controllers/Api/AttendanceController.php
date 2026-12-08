@@ -118,12 +118,22 @@ class AttendanceController extends Controller
                 $workDays
             ));
 
+        $lateDates = $attendances->where('status', 'late')
+            ->pluck('date')
+            ->map(fn ($date) => $date->toDateString())
+            ->unique();
+        $presentDates = $attendances->where('status', 'present')
+            ->pluck('date')
+            ->map(fn ($date) => $date->toDateString())
+            ->unique()
+            ->diff($lateDates);
+
         return response()->json([
             'month' => $month,
             'summary' => [
                 'work_days' => WorkingDayCalculator::count($start, $end, $workDays),
-                'present' => $attendances->where('status', 'present')->count(),
-                'late' => $attendances->where('status', 'late')->count(),
+                'present' => $presentDates->count(),
+                'late' => $lateDates->count(),
                 'leave' => (int) $leaveDays,
             ],
             'records' => $attendances->map(fn (Attendance $attendance) => $this->attendancePayload($attendance, $request)),

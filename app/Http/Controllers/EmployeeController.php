@@ -112,7 +112,7 @@ class EmployeeController extends Controller
         $data['is_active'] = $request->boolean('is_active');
 
         foreach (['work_start_time', 'work_start_time_2', 'work_start_time_3'] as $field) {
-            $data[$field] = $data[$field] ?: null;
+            $data[$field] = ($data[$field] ?? null) ?: null;
         }
 
         return $data;

@@ -19,9 +19,11 @@ class PageController extends Controller
             ->whereDate('date', $today)
             ->whereHas('employee', fn ($query) => $query->where('is_active', true));
 
-        $presentCount = (clone $todayAttendances)->where('status', 'present')->count();
-        $lateCount = (clone $todayAttendances)->where('status', 'late')->count();
-        $checkedInCount = $presentCount + $lateCount;
+        $presentEmployeeIds = (clone $todayAttendances)->where('status', 'present')->pluck('employee_id')->unique();
+        $lateEmployeeIds = (clone $todayAttendances)->where('status', 'late')->pluck('employee_id')->unique();
+        $presentCount = $presentEmployeeIds->count();
+        $lateCount = $lateEmployeeIds->count();
+        $checkedInCount = $presentEmployeeIds->merge($lateEmployeeIds)->unique()->count();
         $expectedToday = Employee::query()
             ->with(['officeLocation:id,work_days', 'officeLocations:id,work_days'])
             ->where('is_active', true)
@@ -39,7 +41,7 @@ class PageController extends Controller
         $weeklyAttendanceByDate = Attendance::query()
             ->whereBetween('date', [$weekStart->toDateString(), $today])
             ->whereHas('employee', fn ($query) => $query->where('is_active', true))
-            ->selectRaw('date, COUNT(*) as total')
+            ->selectRaw('date, COUNT(DISTINCT employee_id) as total')
             ->groupBy('date')
             ->pluck('total', 'date');
 

@@ -166,9 +166,23 @@ class AttendanceRecapService
                 $workDays = $from->gt($end) ? 0 : WorkingDayCalculator::count($from, $end, $groupWorkDays);
 
                 $records = $attendances->get($employee->id, collect());
-                $present = $records->where('status', 'present')->count();
-                $late = $records->where('status', 'late')->count();
-                $absent = max(0, $workDays - $present - $late);
+                $lateDates = $records->where('status', 'late')
+                    ->pluck('date')
+                    ->map(fn ($date) => $date->toDateString())
+                    ->unique();
+                $presentDates = $records->where('status', 'present')
+                    ->pluck('date')
+                    ->map(fn ($date) => $date->toDateString())
+                    ->unique()
+                    ->diff($lateDates);
+                $attendedDays = $records->pluck('date')
+                    ->map(fn ($date) => $date->toDateString())
+                    ->unique()
+                    ->count();
+
+                $present = $presentDates->count();
+                $late = $lateDates->count();
+                $absent = max(0, $workDays - $attendedDays);
 
                 $leaveDays = 0;
                 $leaveDetails = [];

@@ -1,0 +1,176 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Exceptions\CheckInFailed;
+use App\Models\Attendance;
+use App\Models\Employee;
+use App\Models\OfficeLocation;
+use App\Models\User;
+use App\Services\AttendanceRecapService;
+use App\Services\AttendanceService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class MultiShiftAttendanceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_employee_with_three_shifts_can_check_in_three_times(): void
+    {
+        [$employee, $office] = $this->employeeWithShifts(['08:00', '13:00', '16:00']);
+        $service = app(AttendanceService::class);
+        $day = now()->setTime(0, 0);
+
+        $first = $service->checkIn($employee, $office->latitude, $office->longitude, $day->copy()->setTime(8, 0));
+        $second = $service->checkIn($employee, $office->latitude, $office->longitude, $day->copy()->setTime(13, 0));
+        $third = $service->checkIn($employee, $office->latitude, $office->longitude, $day->copy()->setTime(16, 0));
+
+        $this->assertSame('08:00', $first->check_in_time->format('H:i'));
+        $this->assertSame('13:00', $second->check_in_time->format('H:i'));
+        $this->assertSame('16:00', $third->check_in_time->format('H:i'));
+        $this->assertSame(3, Attendance::where('employee_id', $employee->id)->count());
+        $this->assertSame(3, AttendanceService::maxCheckInsPerDay($office, $employee));
+    }
+
+    public function test_same_shift_cannot_be_checked_in_twice(): void
+    {
+        [$employee, $office] = $this->employeeWithShifts(['08:00', '13:00']);
+        $service = app(AttendanceService::class);
+        $day = now()->setTime(8, 0);
+
+        $service->checkIn($employee, $office->latitude, $office->longitude, $day);
+
+        $this->expectException(CheckInFailed::class);
+        $this->expectExceptionMessage('shift 1');
+
+        $service->checkIn($employee, $office->latitude, $office->longitude, $day->copy()->setTime(8, 10));
+    }
+
+    public function test_employee_with_one_shift_cannot_check_in_twice(): void
+    {
+        [$employee, $office] = $this->employeeWithShifts(['08:00']);
+        $service = app(AttendanceService::class);
+        $day = now()->setTime(8, 0);
+
+        $service->checkIn($employee, $office->latitude, $office->longitude, $day);
+
+        $this->expectException(CheckInFailed::class);
+        $this->expectExceptionMessage('maksimal 1 shift');
+
+        $service->checkIn($employee, $office->latitude, $office->longitude, $day->copy()->setTime(13, 0));
+    }
+
+    public function test_api_keeps_old_apk_unlocked_until_all_shifts_are_done(): void
+    {
+        [$employee, $office] = $this->employeeWithShifts(['08:00', '13:00', '16:00']);
+        $user = User::create([
+            'name' => $employee->name,
+            'email' => 'pertanian@example.test',
+            'role' => 'employee',
+            'employee_id' => $employee->id,
+            'password' => Hash::make('password'),
+        ]);
+
+        $service = app(AttendanceService::class);
+        $day = now()->setTime(8, 0);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/me')
+            ->assertOk()
+            ->assertJsonPath('today', null)
+            ->assertJsonPath('work_start', '08:00')
+            ->assertJsonPath('max_check_ins', 3)
+            ->assertJsonPath('remaining_check_ins', 3)
+            ->assertJsonPath('can_check_in', true);
+
+        $service->checkIn($employee, $office->latitude, $office->longitude, $day);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/me')
+            ->assertOk()
+            ->assertJsonPath('today', null)
+            ->assertJsonPath('work_start', '13:00')
+            ->assertJsonPath('next_work_start', '13:00')
+            ->assertJsonPath('checked_in_count', 1)
+            ->assertJsonPath('remaining_check_ins', 2)
+            ->assertJsonCount(1, 'today_attendances');
+
+        $service->checkIn($employee, $office->latitude, $office->longitude, $day->copy()->setTime(13, 0));
+        $service->checkIn($employee, $office->latitude, $office->longitude, $day->copy()->setTime(16, 0));
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/me')
+            ->assertOk()
+            ->assertJsonPath('today.check_in_time', '16:00')
+            ->assertJsonPath('work_start', '16:00')
+            ->assertJsonPath('next_work_start', '16:00')
+            ->assertJsonPath('checked_in_count', 3)
+            ->assertJsonPath('remaining_check_ins', 0)
+            ->assertJsonPath('can_check_in', false)
+            ->assertJsonCount(3, 'today_attendances');
+    }
+
+    public function test_recap_counts_multiple_check_ins_as_one_day(): void
+    {
+        [$employee, $office] = $this->employeeWithShifts(['08:00', '13:00']);
+        $month = now()->subMonthNoOverflow();
+        $date = $month->copy()->startOfMonth()->toDateString();
+
+        foreach (['08:00', '13:00'] as $time) {
+            Attendance::create([
+                'employee_id' => $employee->id,
+                'office_location_id' => $office->id,
+                'date' => $date,
+                'check_in_time' => $time.':00',
+                'status' => 'present',
+                'latitude' => $office->latitude,
+                'longitude' => $office->longitude,
+                'distance_m' => 10,
+                'source' => 'web',
+            ]);
+        }
+
+        $recap = app(AttendanceRecapService::class)->build($month->format('Y-m'), null);
+
+        $row = collect($recap['groups'])
+            ->flatMap(fn (array $group) => $group['rows'])
+            ->firstWhere('name', $employee->name);
+
+        $this->assertNotNull($row);
+        $this->assertSame(1, $row['present']);
+        $this->assertSame(0, $row['late']);
+        $this->assertSame($month->daysInMonth - 1, $row['absent']);
+    }
+
+    /**
+     * @param  array<int, string>  $shifts
+     * @return array{0: Employee, 1: OfficeLocation}
+     */
+    private function employeeWithShifts(array $shifts): array
+    {
+        $office = OfficeLocation::create([
+            'name' => 'Toko Pertanian',
+            'address' => 'Alamat Toko Pertanian',
+            'latitude' => -6.2,
+            'longitude' => 106.8,
+            'radius_m' => 200,
+            'work_days' => [1, 2, 3, 4, 5, 6, 7],
+            'work_start_time' => $shifts[0],
+            'is_active' => true,
+        ]);
+
+        $employee = Employee::create([
+            'name' => 'Petani Demo',
+            'office_location_id' => $office->id,
+            'work_start_time' => $shifts[0],
+            'work_start_time_2' => $shifts[1] ?? null,
+            'work_start_time_3' => $shifts[2] ?? null,
+            'is_active' => true,
+        ]);
+        $employee->officeLocations()->sync([$office->id]);
+
+        return [$employee, $office];
+    }
+}

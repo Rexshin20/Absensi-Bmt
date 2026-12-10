@@ -7,6 +7,8 @@
 @push('styles')
     <style>
         .employee-name { display: block; color: var(--text-primary); font-weight: 500; }
+        .employee-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem; }
+        .employee-actions form { display: inline-flex; }
         .location-checklist { display: grid; gap: 0.5rem; max-height: 12rem; overflow-y: auto; border: 1px solid var(--divider); border-radius: 8px; padding: 0.75rem; margin-top: 0.5rem; background: var(--bg-paper); }
         .location-check { display: flex; align-items: center; gap: 0.5rem; color: var(--text-primary); font-size: 0.875rem; }
         .location-check input { accent-color: var(--primary-main); width: 1rem; height: 1rem; flex-shrink: 0; }
@@ -83,16 +85,16 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <div class="action-buttons">
+                                    <div class="employee-actions">
                                         <a href="{{ route('employees.index', ['edit' => $employee->id]) }}"
-                                           class="action-btn action-btn-edit" aria-label="edit {{ $employee->name }}">
+                                           class="icon-btn icon-btn-sm" aria-label="edit {{ $employee->name }}">
                                             <x-icon name="PencilOutline" size="20" />
                                         </a>
                                         <form method="POST" action="{{ route('employees.destroy', $employee) }}"
                                               onsubmit="return confirm('Hapus karyawan {{ $employee->name }}?');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="action-btn action-btn-delete" aria-label="hapus {{ $employee->name }}">
+                                            <button type="submit" class="icon-btn icon-btn-sm" aria-label="hapus {{ $employee->name }}">
                                                 <x-icon name="DeleteOutline" size="20" />
                                             </button>
                                         </form>

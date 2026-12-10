@@ -7,6 +7,8 @@
 
 @push('styles')
     <style>
+        .leave-type-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem; }
+        .leave-type-actions form { display: inline-flex; }
         .leave-type-name { display: block; color: var(--text-primary); font-weight: 500; }
     </style>
 @endpush
@@ -78,16 +80,16 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <div class="action-buttons">
+                                    <div class="leave-type-actions">
                                         <a href="{{ route('leave-types.index', ['edit' => $leaveType->id]) }}"
-                                           class="action-btn action-btn-edit" aria-label="edit {{ $leaveType->name }}">
+                                           class="icon-btn icon-btn-sm" aria-label="edit {{ $leaveType->name }}">
                                             <x-icon name="PencilOutline" size="20" />
                                         </a>
                                         <form method="POST" action="{{ route('leave-types.destroy', $leaveType) }}"
                                               onsubmit="return confirm('Hapus jenis izin {{ $leaveType->name }}?');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="action-btn action-btn-delete" aria-label="hapus {{ $leaveType->name }}">
+                                            <button type="submit" class="icon-btn icon-btn-sm" aria-label="hapus {{ $leaveType->name }}">
                                                 <x-icon name="DeleteOutline" size="20" />
                                             </button>
                                         </form>

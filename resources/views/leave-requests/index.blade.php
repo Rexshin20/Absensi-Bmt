@@ -11,6 +11,8 @@
         .leave-filter .chip { text-decoration: none; }
         .leave-filter .chip:hover { text-decoration: none; }
         .leave-name { display: block; color: var(--text-primary); font-weight: 500; }
+        .leave-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem; }
+        .leave-actions form { display: inline-flex; }
     </style>
 @endpush
 
@@ -110,16 +112,16 @@
                                     <span class="chip chip-sm {{ $statusChip }}">{{ $leaveRequest->statusLabel() }}</span>
                                 </td>
                                 <td>
-                                    <div class="action-buttons">
+                                    <div class="leave-actions">
                                         <a href="{{ route('leave-requests.show', $leaveRequest) }}"
-                                           class="action-btn action-btn-view" aria-label="lihat izin {{ $leaveRequest->employee?->name }}">
+                                           class="icon-btn icon-btn-sm" aria-label="lihat izin {{ $leaveRequest->employee?->name }}">
                                             <x-icon name="EyeOutline" size="20" />
                                         </a>
                                         <form method="POST" action="{{ route('leave-requests.destroy', $leaveRequest) }}"
                                               onsubmit="return confirm('Hapus catatan izin ini?');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="action-btn action-btn-delete" aria-label="hapus catatan izin">
+                                            <button type="submit" class="icon-btn icon-btn-sm" aria-label="hapus catatan izin">
                                                 <x-icon name="DeleteOutline" size="20" />
                                             </button>
                                         </form>

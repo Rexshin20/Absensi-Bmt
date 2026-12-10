@@ -120,17 +120,16 @@
                 <thead>
                     <tr>
                         <th rowspan="2" style="width: 5%;">No.</th>
-                        <th rowspan="2" style="width: 22%;">NAMA SANTRI</th>
+                        <th rowspan="2" style="width: 32%;">NAMA SANTRI</th>
                         <th colspan="2">MASUK</th>
-                        <th rowspan="2" style="width: 12%;">TIDAK MASUK</th>
+                        <th rowspan="2" style="width: 14%;">TIDAK MASUK</th>
                         @if ($group['givesAllowance'])
-                            <th rowspan="2" style="width: 15%;">UANG KEHADIRAN</th>
+                            <th rowspan="2" style="width: 23%;">UANG KEHADIRAN</th>
                         @endif
-                        <th rowspan="2" style="width: {{ $group['givesAllowance'] ? 22 : 37 }}%;">KETERANGAN</th>
                     </tr>
                     <tr>
-                        <th style="width: 12%;">TEPAT WAKTU</th>
-                        <th style="width: 12%;">TERLAMBAT</th>
+                        <th style="width: 13%;">TEPAT WAKTU</th>
+                        <th style="width: 13%;">TERLAMBAT</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -144,7 +143,6 @@
                             @if ($group['givesAllowance'])
                                 <td class="money">Rp <span class="amount">{{ number_format($row['uang_perhari'], 2, ',', '.') }}</span></td>
                             @endif
-                            <td class="note">{{ $row['note'] }}</td>
                         </tr>
                     @endforeach
                 </tbody>

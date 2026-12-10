@@ -363,6 +363,10 @@ class MultiShiftAttendanceTest extends TestCase
         $this->actingAs($admin)
             ->get(route('attendances.recap.export', ['format' => 'pdf', 'month' => $month, 'location_id' => $noAllowance->id]))
             ->assertOk();
+
+        $this->actingAs($admin)
+            ->get(route('attendances.recap.export', ['format' => 'xlsx', 'month' => $month, 'location_id' => $noAllowance->id]))
+            ->assertOk();
     }
 
     /**

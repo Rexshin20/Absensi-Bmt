@@ -152,6 +152,5 @@
         <p class="heading">Belum ada karyawan aktif.</p>
     @endforelse
 
-    <div class="footer">Dicetak {{ $generatedAt }} WIB · BMT Cinde Barokah</div>
 </body>
 </html>

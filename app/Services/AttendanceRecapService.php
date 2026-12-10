@@ -212,7 +212,7 @@ class AttendanceRecapService
                 }
 
                 if ($absent === 0) {
-                    $note = '—';
+                    $note = '';
                 } else {
                     $note = $notes === [] ? 'tanpa keterangan '.$absent.' hari' : implode(', ', $notes);
                 }

@@ -217,8 +217,17 @@ class AttendanceRecapService
                     $note = $notes === [] ? 'tanpa keterangan '.$absent.' hari' : implode(', ', $notes);
                 }
 
-                // Uang kehadiran hanya dihitung dari absen tepat waktu.
-                $allowance = $present * self::DAILY_ALLOWANCE;
+                // Uang kehadiran hanya untuk absen kantor yang tepat waktu;
+                // dinas luar tidak dihitung.
+                $allowanceDays = $records
+                    ->where('status', 'present')
+                    ->reject(fn (Attendance $record) => $record->isFieldDuty())
+                    ->pluck('date')
+                    ->map(fn ($date) => $date->toDateString())
+                    ->unique()
+                    ->diff($lateDates)
+                    ->count();
+                $allowance = $allowanceDays * self::DAILY_ALLOWANCE;
 
                 $rows[] = [
                     'no' => $index + 1,

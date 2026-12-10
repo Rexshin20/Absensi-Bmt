@@ -222,6 +222,39 @@ class MultiShiftAttendanceTest extends TestCase
         $this->assertSame($month->daysInMonth - 1, $row['absent']);
     }
 
+    public function test_recap_allowance_only_counts_office_attendance(): void
+    {
+        [$employee, $office] = $this->employeeWithShifts(['08:00']);
+        $month = now()->subMonthNoOverflow();
+        $officeDate = $month->copy()->startOfMonth()->toDateString();
+        $fieldDate = $month->copy()->startOfMonth()->addDay()->toDateString();
+
+        foreach ([[$officeDate, 'office'], [$fieldDate, 'field']] as [$date, $type]) {
+            Attendance::create([
+                'employee_id' => $employee->id,
+                'office_location_id' => $office->id,
+                'date' => $date,
+                'check_in_time' => '08:00:00',
+                'status' => 'present',
+                'attendance_type' => $type,
+                'latitude' => $office->latitude,
+                'longitude' => $office->longitude,
+                'distance_m' => 10,
+                'source' => 'web',
+            ]);
+        }
+
+        $recap = app(AttendanceRecapService::class)->build($month->format('Y-m'), null);
+
+        $row = collect($recap['groups'])
+            ->flatMap(fn (array $group) => $group['rows'])
+            ->firstWhere('name', $employee->name);
+
+        $this->assertNotNull($row);
+        $this->assertSame(2, $row['present']);
+        $this->assertSame(5000, $row['uang_perhari']);
+    }
+
     public function test_recap_note_is_empty_when_there_is_no_absence(): void
     {
         [$employee, $office] = $this->employeeWithShifts(['08:00']);

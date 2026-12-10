@@ -212,11 +212,21 @@ class AttendanceRecapService
                     $notes[] = 'tanpa keterangan '.$unexplained.' hari';
                 }
 
-                if ($absent === 0) {
-                    $note = '';
-                } else {
-                    $note = $notes === [] ? 'tanpa keterangan '.$absent.' hari' : implode(', ', $notes);
+                if ($absent > 0 && $notes === []) {
+                    $notes[] = 'tanpa keterangan '.$absent.' hari';
                 }
+
+                // Tandai hari dengan absen lebih dari sekali (mis. 2 shift).
+                $checkInsPerDate = $records
+                    ->groupBy(fn (Attendance $record) => $record->date->toDateString())
+                    ->map->count();
+                $multipleCheckInDays = $checkInsPerDate->filter(fn (int $count) => $count > 1);
+
+                foreach ($multipleCheckInDays->countBy()->sortKeys() as $count => $days) {
+                    $notes[] = $days.' hari absen '.$count.'x';
+                }
+
+                $note = implode(', ', $notes);
 
                 // Uang kehadiran dihitung dari absen tepat waktu, baik kantor
                 // maupun dinas luar. Absen kantor hanya dihitung kalau
@@ -238,6 +248,7 @@ class AttendanceRecapService
                     'present' => $present,
                     'late' => $late,
                     'absent' => $absent,
+                    'check_ins' => $records->count(),
                     'uang_perhari' => $allowance,
                     'uangPerHari' => $allowance,
                     'allowance' => $allowance,

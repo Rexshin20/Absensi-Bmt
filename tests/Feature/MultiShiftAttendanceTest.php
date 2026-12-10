@@ -220,6 +220,8 @@ class MultiShiftAttendanceTest extends TestCase
         $this->assertSame(1, $row['present']);
         $this->assertSame(0, $row['late']);
         $this->assertSame($month->daysInMonth - 1, $row['absent']);
+        $this->assertSame(2, $row['check_ins']);
+        $this->assertStringContainsString('1 hari absen 2x', $row['note']);
     }
 
     public function test_recap_allowance_counts_office_and_field_attendance(): void

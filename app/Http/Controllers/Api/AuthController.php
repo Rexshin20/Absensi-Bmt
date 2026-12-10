@@ -124,6 +124,59 @@ class AuthController extends Controller
         ];
     }
 
+    /**
+     * APK lama hanya membaca satu "office". Untuk karyawan multi-lokasi,
+     * kembalikan area gabungan agar tombol absen tidak terkunci di lokasi
+     * kedua/ketiga. Validasi radius tetap dilakukan server terhadap lokasi asli.
+     */
+    private function apiOfficePayload($employee): ?array
+    {
+        if (! $employee) {
+            return null;
+        }
+
+        $locations = $employee->allowedOfficeLocations()
+            ->filter(fn ($location) => $location->latitude !== null && $location->longitude !== null)
+            ->values();
+
+        if ($locations->isEmpty()) {
+            return null;
+        }
+
+        if ($locations->count() === 1) {
+            $location = $locations->first();
+
+            return [
+                'id' => $location->id,
+                'name' => $location->name,
+                'latitude' => (float) $location->latitude,
+                'longitude' => (float) $location->longitude,
+                'radius_m' => (int) $location->radius_m,
+            ];
+        }
+
+        $centerLat = (float) $locations->avg(fn ($location) => (float) $location->latitude);
+        $centerLng = (float) $locations->avg(fn ($location) => (float) $location->longitude);
+        $radius = 0.0;
+
+        foreach ($locations as $location) {
+            $radius = max($radius, AttendanceService::distanceInMeters(
+                $centerLat,
+                $centerLng,
+                (float) $location->latitude,
+                (float) $location->longitude
+            ) + (int) $location->radius_m);
+        }
+
+        return [
+            'id' => null,
+            'name' => $locations->count().' lokasi kantor',
+            'latitude' => $centerLat,
+            'longitude' => $centerLng,
+            'radius_m' => (int) ceil($radius),
+        ];
+    }
+
     private function userPayload($user): array
     {
         $employee = $user->employee;
@@ -138,13 +191,17 @@ class AuthController extends Controller
                 'name' => $employee->name,
                 'position' => $employee->position?->name,
                 'division' => $employee->division?->name,
-                'office' => $employee->officeLocation ? [
-                    'id' => $employee->officeLocation->id,
-                    'name' => $employee->officeLocation->name,
-                    'latitude' => (float) $employee->officeLocation->latitude,
-                    'longitude' => (float) $employee->officeLocation->longitude,
-                    'radius_m' => (int) $employee->officeLocation->radius_m,
-                ] : null,
+                'office' => $this->apiOfficePayload($employee),
+                'offices' => $employee->allowedOfficeLocations()
+                    ->map(fn ($location) => [
+                        'id' => $location->id,
+                        'name' => $location->name,
+                        'latitude' => (float) $location->latitude,
+                        'longitude' => (float) $location->longitude,
+                        'radius_m' => (int) $location->radius_m,
+                    ])
+                    ->values()
+                    ->all(),
             ] : null,
         ];
     }

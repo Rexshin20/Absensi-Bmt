@@ -112,6 +112,38 @@ class MultiShiftAttendanceTest extends TestCase
             ->assertJsonCount(3, 'today_attendances');
     }
 
+    public function test_api_returns_all_allowed_office_locations(): void
+    {
+        [$employee, $primary] = $this->employeeWithShifts(['08:00']);
+        $secondary = OfficeLocation::create([
+            'name' => 'Toko Rempah',
+            'address' => 'Alamat Toko Rempah',
+            'latitude' => -6.3,
+            'longitude' => 106.9,
+            'radius_m' => 200,
+            'work_days' => [1, 2, 3, 4, 5, 6, 7],
+            'work_start_time' => '08:00',
+            'is_active' => true,
+        ]);
+        $employee->officeLocations()->sync([$primary->id, $secondary->id]);
+
+        $user = User::create([
+            'name' => $employee->name,
+            'email' => 'multilokasi@example.test',
+            'role' => 'employee',
+            'employee_id' => $employee->id,
+            'password' => Hash::make('password'),
+        ]);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/me')
+            ->assertOk()
+            ->assertJsonCount(2, 'user.employee.offices')
+            ->assertJsonPath('user.employee.office.id', null)
+            ->assertJsonPath('user.employee.office.name', '2 lokasi kantor')
+            ->assertJsonFragment(['name' => 'Toko Rempah']);
+    }
+
     public function test_max_check_ins_can_be_limited_per_account(): void
     {
         [$employee, $office] = $this->employeeWithShifts(['08:00', '13:00', '16:00']);

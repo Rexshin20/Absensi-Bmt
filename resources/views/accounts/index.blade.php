@@ -8,8 +8,6 @@
 @push('styles')
     <style>
         .account-name { display: block; color: var(--text-primary); font-weight: 500; }
-        .account-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem; }
-        .account-actions form { display: inline-flex; }
     </style>
 @endpush
 
@@ -79,9 +77,9 @@
                                     </span>
                                 </td>
                                 <td>
-                                    <div class="account-actions">
+                                    <div class="action-buttons">
                                         <a href="{{ route('accounts.index', ['edit' => $account->id]) }}"
-                                           class="icon-btn icon-btn-sm" aria-label="edit {{ $account->name }}">
+                                           class="action-btn action-btn-edit" aria-label="edit {{ $account->name }}">
                                             <x-icon name="PencilOutline" size="20" />
                                         </a>
                                         @if ($account->id !== auth()->id())
@@ -89,7 +87,7 @@
                                                   onsubmit="return confirm('Hapus akun {{ $account->name }}?');">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="icon-btn icon-btn-sm" aria-label="hapus {{ $account->name }}">
+                                                <button type="submit" class="action-btn action-btn-delete" aria-label="hapus {{ $account->name }}">
                                                     <x-icon name="DeleteOutline" size="20" />
                                                 </button>
                                             </form>

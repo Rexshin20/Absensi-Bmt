@@ -7,8 +7,6 @@
 
 @push('styles')
     <style>
-        .division-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem; }
-        .division-actions form { display: inline-flex; }
         .division-name { display: block; color: var(--text-primary); font-weight: 500; }
     </style>
 @endpush
@@ -71,16 +69,16 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <div class="division-actions">
+                                    <div class="action-buttons">
                                         <a href="{{ route('divisions.index', ['edit' => $division->id]) }}"
-                                           class="icon-btn icon-btn-sm" aria-label="edit {{ $division->name }}">
+                                           class="action-btn action-btn-edit" aria-label="edit {{ $division->name }}">
                                             <x-icon name="PencilOutline" size="20" />
                                         </a>
                                         <form method="POST" action="{{ route('divisions.destroy', $division) }}"
                                               onsubmit="return confirm('Hapus divisi {{ $division->name }}?');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="icon-btn icon-btn-sm" aria-label="hapus {{ $division->name }}">
+                                            <button type="submit" class="action-btn action-btn-delete" aria-label="hapus {{ $division->name }}">
                                                 <x-icon name="DeleteOutline" size="20" />
                                             </button>
                                         </form>

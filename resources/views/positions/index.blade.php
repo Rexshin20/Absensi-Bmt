@@ -7,8 +7,6 @@
 
 @push('styles')
     <style>
-        .position-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem; }
-        .position-actions form { display: inline-flex; }
         .position-name { display: block; color: var(--text-primary); font-weight: 500; }
     </style>
 @endpush
@@ -71,16 +69,16 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <div class="position-actions">
+                                    <div class="action-buttons">
                                         <a href="{{ route('positions.index', ['edit' => $position->id]) }}"
-                                           class="icon-btn icon-btn-sm" aria-label="edit {{ $position->name }}">
+                                           class="action-btn action-btn-edit" aria-label="edit {{ $position->name }}">
                                             <x-icon name="PencilOutline" size="20" />
                                         </a>
                                         <form method="POST" action="{{ route('positions.destroy', $position) }}"
                                               onsubmit="return confirm('Hapus jabatan {{ $position->name }}?');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="icon-btn icon-btn-sm" aria-label="hapus {{ $position->name }}">
+                                            <button type="submit" class="action-btn action-btn-delete" aria-label="hapus {{ $position->name }}">
                                                 <x-icon name="DeleteOutline" size="20" />
                                             </button>
                                         </form>

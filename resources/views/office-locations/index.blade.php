@@ -9,8 +9,6 @@
     <link rel="stylesheet" href="{{ asset('assets/vendor/leaflet/leaflet.css') }}">
     <style>
         .location-form-fields > * + * { margin-top: 1.25rem; }
-        .location-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem; }
-        .location-actions form { display: inline-flex; }
         .location-name { display: block; color: var(--text-primary); font-weight: 500; }
         .location-coords { display: block; font-size: 0.8125rem; color: var(--text-secondary); line-height: 1.4; white-space: nowrap; }
         .locations-radius { white-space: nowrap; }
@@ -117,16 +115,16 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <div class="location-actions">
+                                    <div class="action-buttons">
                                         <a href="{{ route('office-locations.index', ['edit' => $location->id]) }}"
-                                           class="icon-btn icon-btn-sm" aria-label="edit {{ $location->name }}">
+                                           class="action-btn action-btn-edit" aria-label="edit {{ $location->name }}">
                                             <x-icon name="PencilOutline" size="20" />
                                         </a>
                                         <form method="POST" action="{{ route('office-locations.destroy', $location) }}"
                                               onsubmit="return confirm('Hapus lokasi {{ $location->name }}?');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="icon-btn icon-btn-sm" aria-label="hapus {{ $location->name }}">
+                                            <button type="submit" class="action-btn action-btn-delete" aria-label="hapus {{ $location->name }}">
                                                 <x-icon name="DeleteOutline" size="20" />
                                             </button>
                                         </form>

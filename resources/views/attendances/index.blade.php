@@ -39,9 +39,6 @@
         .attendance-head { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
         .attendance-head-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
         .attendance-head-row .card-header-title { flex: 0 0 auto; line-height: 1.4; }
-        .attendance-detail-trigger { color: var(--primary-main); }
-        .attendance-detail-trigger:hover { color: var(--primary-dark); background-color: rgba(8, 127, 75, 0.08); }
-        .attendance-detail-trigger:focus-visible { outline: 2px solid var(--primary-main); outline-offset: 2px; }
         .geo-status { margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--text-secondary); }
         .geo-status.is-error { color: var(--error-main); }
 
@@ -213,7 +210,7 @@
                                     <span class="chip chip-sm chip-secondary">{{ $attendance->sourceLabel() }}</span>
                                 </td>
                                 <td class="align-right">
-                                    <button type="button" class="icon-btn icon-btn-sm attendance-detail-trigger"
+                                    <button type="button" class="action-btn action-btn-view attendance-detail-trigger"
                                             data-modal-open="attendance-detail-modal"
                                             data-attendance-detail
                                             title="Lihat detail absensi {{ $attendance->employee->name }}"

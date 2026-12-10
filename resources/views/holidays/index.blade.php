@@ -7,8 +7,6 @@
 
 @push('styles')
     <style>
-        .holiday-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem; }
-        .holiday-actions form { display: inline-flex; }
         .holiday-name { display: block; color: var(--text-primary); font-weight: 500; }
     </style>
 @endpush
@@ -75,16 +73,16 @@
                                 </td>
                                 <td data-order="{{ $holiday->start_date->format('YmdHis') }}"><span class="text-body2">{{ $dateLabel }}</span></td>
                                 <td>
-                                    <div class="holiday-actions">
+                                    <div class="action-buttons">
                                         <a href="{{ route('holidays.index', ['edit' => $holiday->id]) }}"
-                                           class="icon-btn icon-btn-sm" aria-label="edit {{ $holiday->name }}">
+                                           class="action-btn action-btn-edit" aria-label="edit {{ $holiday->name }}">
                                             <x-icon name="PencilOutline" size="20" />
                                         </a>
                                         <form method="POST" action="{{ route('holidays.destroy', $holiday) }}"
                                               onsubmit="return confirm('Hapus hari libur {{ $holiday->name }}?');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="icon-btn icon-btn-sm" aria-label="hapus {{ $holiday->name }}">
+                                            <button type="submit" class="action-btn action-btn-delete" aria-label="hapus {{ $holiday->name }}">
                                                 <x-icon name="DeleteOutline" size="20" />
                                             </button>
                                         </form>

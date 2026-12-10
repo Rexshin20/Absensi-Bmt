@@ -121,7 +121,7 @@
                         </div>
                     @empty
                         <p class="text-body2 mb-0">
-                            Belum ada karyawan aktif{{ $locationId ? ' di lokasi ini' : '' }}.
+                            Tidak ada data rekap{{ $locationId ? ' di lokasi ini' : '' }} untuk periode ini.
                         </p>
                     @endforelse
                 </div>

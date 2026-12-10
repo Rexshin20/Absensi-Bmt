@@ -305,6 +305,32 @@ class MultiShiftAttendanceTest extends TestCase
         $this->assertSame('', $row['note']);
     }
 
+    public function test_recap_hides_office_without_allowance(): void
+    {
+        [$employee] = $this->employeeWithShifts(['08:00']);
+        $noAllowance = OfficeLocation::create([
+            'name' => 'Kantor tanpa uang kehadiran',
+            'address' => 'Alamat kantor kedua',
+            'latitude' => -6.3,
+            'longitude' => 106.9,
+            'radius_m' => 150,
+            'work_days' => [1, 2, 3, 4, 5, 6, 7],
+            'work_start_time' => '08:00',
+            'is_active' => true,
+            'gives_allowance' => false,
+        ]);
+        $employee->update(['office_location_id' => $noAllowance->id]);
+        $employee->officeLocations()->sync([$noAllowance->id]);
+
+        $month = now()->subMonthNoOverflow()->format('Y-m');
+        $hasOffice = fn (array $recap) => collect($recap['groups'])
+            ->pluck('label')
+            ->contains(fn (string $label) => str_contains(strtoupper($label), 'TANPA UANG KEHADIRAN'));
+
+        $this->assertFalse($hasOffice(app(AttendanceRecapService::class)->build($month, null)));
+        $this->assertTrue($hasOffice(app(AttendanceRecapService::class)->build($month, $noAllowance->id)));
+    }
+
     /**
      * @param  array<int, string>  $shifts
      * @return array{0: Employee, 1: OfficeLocation}

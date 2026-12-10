@@ -65,11 +65,12 @@ class RecapExporter
         $options = new Options();
         $options->DEFAULT_ROW_STYLE->setFontName($fontName)->setFontSize(11);
         $options->setColumnWidth(8, 1);
-        $options->setColumnWidth(34, 2);
-        $options->setColumnWidth(15, 3);
-        $options->setColumnWidth(15, 4);
-        $options->setColumnWidth(16, 5);
-        $options->setColumnWidth(24, 6);
+        $options->setColumnWidth(26, 2);
+        $options->setColumnWidth(13, 3);
+        $options->setColumnWidth(13, 4);
+        $options->setColumnWidth(14, 5);
+        $options->setColumnWidth(18, 6);
+        $options->setColumnWidth(30, 7);
         $options->setPageSetup(new PageSetup(PageOrientation::PORTRAIT, PaperSize::A4, 0, 1));
         $options->setPageMargin(new PageMargin());
 
@@ -126,6 +127,11 @@ class RecapExporter
             ->setCellAlignment(CellAlignment::LEFT)
             ->setCellVerticalAlignment(CellVerticalAlignment::CENTER)
             ->setBorder($border);
+        $noteStyle = (new Style())
+            ->setFontName($fontName)
+            ->setCellVerticalAlignment(CellVerticalAlignment::CENTER)
+            ->setShouldWrapText()
+            ->setBorder($border);
         $officeStyle = (new Style())
             ->setFontName($fontName)
             ->setFontBold()
@@ -142,77 +148,77 @@ class RecapExporter
         $row = 1;
 
         foreach ($report['groups'] as $group) {
-            $lastCol = $group['givesAllowance'] ? 5 : 4;
+            $lastCol = $group['givesAllowance'] ? 6 : 5;
+
+            $headingCells = fn (string $text, Style $style) => array_merge(
+                [Cell::fromValue($text, $style)],
+                array_map(fn () => Cell::fromValue(null, $style), range(1, $lastCol)),
+            );
 
             $options->mergeCells(0, $row, $lastCol, $row);
-            $writer->addRow((new Row([
-                Cell::fromValue('DAFTAR HADIR SANTRI '.strtoupper($group['label']), $officeStyle),
-                Cell::fromValue(null, $officeStyle),
-                Cell::fromValue(null, $officeStyle),
-                Cell::fromValue(null, $officeStyle),
-                Cell::fromValue(null, $officeStyle),
-                Cell::fromValue(null, $officeStyle),
-            ]))->setHeight(20));
+            $writer->addRow((new Row($headingCells('DAFTAR HADIR SANTRI '.strtoupper($group['label']), $officeStyle)))->setHeight(20));
             $row++;
 
             $options->mergeCells(0, $row, $lastCol, $row);
-            $writer->addRow((new Row([
-                Cell::fromValue('KSPPS BMT SUMUR CINDE BAROKAH', $headingStyle),
-                Cell::fromValue(null, $headingStyle),
-                Cell::fromValue(null, $headingStyle),
-                Cell::fromValue(null, $headingStyle),
-                Cell::fromValue(null, $headingStyle),
-                Cell::fromValue(null, $headingStyle),
-            ]))->setHeight(18));
+            $writer->addRow((new Row($headingCells('KSPPS BMT SUMUR CINDE BAROKAH', $headingStyle)))->setHeight(18));
             $row++;
 
             $options->mergeCells(0, $row, $lastCol, $row);
-            $writer->addRow((new Row([
-                Cell::fromValue($report['endDateLabel'].' ('.$group['workDays'].' Hari)', $headingStyle),
-                Cell::fromValue(null, $headingStyle),
-                Cell::fromValue(null, $headingStyle),
-                Cell::fromValue(null, $headingStyle),
-                Cell::fromValue(null, $headingStyle),
-                Cell::fromValue(null, $headingStyle),
-            ]))->setHeight(18));
+            $writer->addRow((new Row($headingCells($report['endDateLabel'].' ('.$group['workDays'].' Hari)', $headingStyle)))->setHeight(18));
             $row++;
 
             $options->mergeCells(0, $row, 0, $row + 1);
             $options->mergeCells(1, $row, 1, $row + 1);
             $options->mergeCells(2, $row, 3, $row);
             $options->mergeCells(4, $row, 4, $row + 1);
+            $options->mergeCells(5, $row, 5, $row + 1);
             if ($group['givesAllowance']) {
-                $options->mergeCells(5, $row, 5, $row + 1);
+                $options->mergeCells(6, $row, 6, $row + 1);
             }
 
-            $writer->addRow((new Row([
+            $headerCells = [
                 Cell::fromValue('No.', $headerStyle),
                 Cell::fromValue('NAMA SANTRI', $headerStyle),
                 Cell::fromValue('MASUK', $headerStyle),
                 Cell::fromValue(null, $headerStyle),
                 Cell::fromValue('TIDAK MASUK', $headerStyle),
-                Cell::fromValue($group['givesAllowance'] ? 'UANG KEHADIRAN' : null, $headerStyle),
-            ]))->setHeight(20));
+            ];
+            if ($group['givesAllowance']) {
+                $headerCells[] = Cell::fromValue('UANG KEHADIRAN', $headerStyle);
+            }
+            $headerCells[] = Cell::fromValue('KETERANGAN', $headerStyle);
 
-            $writer->addRow((new Row([
+            $writer->addRow((new Row($headerCells))->setHeight(20));
+
+            $subHeaderCells = [
                 Cell::fromValue(null, $headerStyle),
                 Cell::fromValue(null, $headerStyle),
                 Cell::fromValue('TEPAT WAKTU', $headerStyle),
                 Cell::fromValue('TERLAMBAT', $headerStyle),
                 Cell::fromValue(null, $headerStyle),
                 Cell::fromValue(null, $headerStyle),
-            ]))->setHeight(22));
+            ];
+            if ($group['givesAllowance']) {
+                $subHeaderCells[] = Cell::fromValue(null, $headerStyle);
+            }
+
+            $writer->addRow((new Row($subHeaderCells))->setHeight(22));
             $row += 2;
 
             foreach ($group['rows'] as $data) {
-                $writer->addRow((new Row([
+                $cells = [
                     Cell::fromValue($data['no'], $centerStyle),
                     Cell::fromValue($data['name'], $nameStyle),
                     Cell::fromValue($data['present'], $centerStyle),
                     Cell::fromValue($data['late'], $centerStyle),
                     Cell::fromValue($data['absent'], $centerStyle),
-                    Cell::fromValue($group['givesAllowance'] ? $data['uang_perhari'] : null, $moneyStyle),
-                ]))->setHeight(20));
+                ];
+                if ($group['givesAllowance']) {
+                    $cells[] = Cell::fromValue($data['uang_perhari'], $moneyStyle);
+                }
+                $cells[] = Cell::fromValue($data['note'], $noteStyle);
+
+                $writer->addRow((new Row($cells))->setHeight(20));
                 $row++;
             }
 

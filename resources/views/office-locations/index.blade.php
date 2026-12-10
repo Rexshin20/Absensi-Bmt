@@ -113,6 +113,9 @@
                                     @else
                                         <span class="chip chip-sm">Nonaktif</span>
                                     @endif
+                                    <span class="chip chip-sm d-block {{ $location->gives_allowance ? 'chip-primary' : '' }}" style="margin-top: 4px;">
+                                        {{ $location->gives_allowance ? 'Uang kehadiran' : 'Tanpa uang kehadiran' }}
+                                    </span>
                                 </td>
                                 <td>
                                     <div class="action-buttons">
@@ -219,6 +222,15 @@
                                        @checked(old('is_active', $editLocation->is_active ?? true))>
                                 Lokasi aktif
                             </label>
+
+                            <div>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" name="gives_allowance" value="1"
+                                           @checked(old('gives_allowance', $editLocation->gives_allowance ?? true))>
+                                    Dapat uang kehadiran
+                                </label>
+                                <p class="form-helper" style="margin-left: 0;">Kalau dimatikan, absen di lokasi ini tidak dihitung uang kehadiran.</p>
+                            </div>
                         </div>
                     </div>
 

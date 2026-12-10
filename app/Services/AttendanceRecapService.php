@@ -133,6 +133,7 @@ class AttendanceRecapService
         $employeeIds = $employees->pluck('id');
 
         $attendances = Attendance::query()
+            ->with('officeLocation')
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->whereIn('employee_id', $employeeIds)
             ->get()
@@ -217,11 +218,13 @@ class AttendanceRecapService
                     $note = $notes === [] ? 'tanpa keterangan '.$absent.' hari' : implode(', ', $notes);
                 }
 
-                // Uang kehadiran hanya untuk absen kantor yang tepat waktu;
-                // dinas luar tidak dihitung.
+                // Uang kehadiran dihitung dari absen tepat waktu, baik kantor
+                // maupun dinas luar. Absen kantor hanya dihitung kalau
+                // lokasinya diberi tanda "dapat uang kehadiran".
                 $allowanceDays = $records
                     ->where('status', 'present')
-                    ->reject(fn (Attendance $record) => $record->isFieldDuty())
+                    ->filter(fn (Attendance $record) => $record->isFieldDuty()
+                        || $record->officeLocation?->gives_allowance !== false)
                     ->pluck('date')
                     ->map(fn ($date) => $date->toDateString())
                     ->unique()

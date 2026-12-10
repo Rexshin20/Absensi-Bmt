@@ -16,6 +16,7 @@ class OfficeLocation extends Model
         'work_start_time',
         'work_start_time_2',
         'is_active',
+        'gives_allowance',
     ];
 
     protected $casts = [
@@ -24,5 +25,6 @@ class OfficeLocation extends Model
         'radius_m' => 'integer',
         'work_days' => 'array',
         'is_active' => 'boolean',
+        'gives_allowance' => 'boolean',
     ];
 }

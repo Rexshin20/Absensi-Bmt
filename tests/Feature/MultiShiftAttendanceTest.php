@@ -222,23 +222,40 @@ class MultiShiftAttendanceTest extends TestCase
         $this->assertSame($month->daysInMonth - 1, $row['absent']);
     }
 
-    public function test_recap_allowance_only_counts_office_attendance(): void
+    public function test_recap_allowance_counts_office_and_field_attendance(): void
     {
         [$employee, $office] = $this->employeeWithShifts(['08:00']);
-        $month = now()->subMonthNoOverflow();
-        $officeDate = $month->copy()->startOfMonth()->toDateString();
-        $fieldDate = $month->copy()->startOfMonth()->addDay()->toDateString();
+        $noAllowance = OfficeLocation::create([
+            'name' => 'Kantor tanpa uang kehadiran',
+            'address' => 'Alamat kantor kedua',
+            'latitude' => -6.3,
+            'longitude' => 106.9,
+            'radius_m' => 150,
+            'work_days' => [1, 2, 3, 4, 5, 6, 7],
+            'work_start_time' => '08:00',
+            'is_active' => true,
+            'gives_allowance' => false,
+        ]);
+        $employee->officeLocations()->sync([$office->id, $noAllowance->id]);
 
-        foreach ([[$officeDate, 'office'], [$fieldDate, 'field']] as [$date, $type]) {
+        $month = now()->subMonthNoOverflow();
+        $start = $month->copy()->startOfMonth();
+        $records = [
+            [$start->toDateString(), 'office', $office],
+            [$start->copy()->addDay()->toDateString(), 'field', $office],
+            [$start->copy()->addDays(2)->toDateString(), 'office', $noAllowance],
+        ];
+
+        foreach ($records as [$date, $type, $location]) {
             Attendance::create([
                 'employee_id' => $employee->id,
-                'office_location_id' => $office->id,
+                'office_location_id' => $location->id,
                 'date' => $date,
                 'check_in_time' => '08:00:00',
                 'status' => 'present',
                 'attendance_type' => $type,
-                'latitude' => $office->latitude,
-                'longitude' => $office->longitude,
+                'latitude' => $location->latitude,
+                'longitude' => $location->longitude,
                 'distance_m' => 10,
                 'source' => 'web',
             ]);
@@ -251,8 +268,9 @@ class MultiShiftAttendanceTest extends TestCase
             ->firstWhere('name', $employee->name);
 
         $this->assertNotNull($row);
-        $this->assertSame(2, $row['present']);
-        $this->assertSame(5000, $row['uang_perhari']);
+        $this->assertSame(3, $row['present']);
+        // Kantor utama + dinas luar = 2 hari; kantor tanpa uang kehadiran tidak dihitung.
+        $this->assertSame(10000, $row['uang_perhari']);
     }
 
     public function test_recap_note_is_empty_when_there_is_no_absence(): void

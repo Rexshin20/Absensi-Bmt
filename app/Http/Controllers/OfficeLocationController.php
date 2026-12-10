@@ -194,6 +194,7 @@ class OfficeLocationController extends Controller
             'work_start_time' => ['nullable', 'date_format:H:i'],
             'work_start_time_2' => ['nullable', 'date_format:H:i'],
             'is_active' => ['nullable', 'boolean'],
+            'gives_allowance' => ['nullable', 'boolean'],
         ], [
             'name.required' => 'Nama lokasi wajib diisi.',
             'name.max' => 'Nama lokasi maksimal 100 karakter.',
@@ -228,6 +229,7 @@ class OfficeLocationController extends Controller
         $data['work_start_time'] = $data['work_start_time'] ?? null;
         $data['work_start_time_2'] = $data['work_start_time_2'] ?: null;
         $data['is_active'] = $request->boolean('is_active');
+        $data['gives_allowance'] = $request->boolean('gives_allowance');
 
         return $data;
     }

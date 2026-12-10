@@ -305,9 +305,9 @@ class MultiShiftAttendanceTest extends TestCase
         $this->assertSame('', $row['note']);
     }
 
-    public function test_recap_hides_office_without_allowance(): void
+    public function test_recap_marks_office_without_allowance(): void
     {
-        [$employee] = $this->employeeWithShifts(['08:00']);
+        [$employee, $office] = $this->employeeWithShifts(['08:00']);
         $noAllowance = OfficeLocation::create([
             'name' => 'Kantor tanpa uang kehadiran',
             'address' => 'Alamat kantor kedua',
@@ -319,16 +319,50 @@ class MultiShiftAttendanceTest extends TestCase
             'is_active' => true,
             'gives_allowance' => false,
         ]);
-        $employee->update(['office_location_id' => $noAllowance->id]);
-        $employee->officeLocations()->sync([$noAllowance->id]);
+        $other = Employee::create([
+            'name' => 'Karyawan Tanpa Uang',
+            'office_location_id' => $noAllowance->id,
+            'is_active' => true,
+        ]);
+        $other->officeLocations()->sync([$noAllowance->id]);
 
         $month = now()->subMonthNoOverflow()->format('Y-m');
-        $hasOffice = fn (array $recap) => collect($recap['groups'])
-            ->pluck('label')
-            ->contains(fn (string $label) => str_contains(strtoupper($label), 'TANPA UANG KEHADIRAN'));
+        $group = fn (array $recap) => collect($recap['groups'])
+            ->first(fn (array $group) => str_contains(strtoupper($group['label']), 'TANPA UANG KEHADIRAN'));
 
-        $this->assertFalse($hasOffice(app(AttendanceRecapService::class)->build($month, null)));
-        $this->assertTrue($hasOffice(app(AttendanceRecapService::class)->build($month, $noAllowance->id)));
+        $combined = $group(app(AttendanceRecapService::class)->build($month, null));
+        $this->assertNotNull($combined);
+        $this->assertFalse($combined['givesAllowance']);
+
+        $filtered = $group(app(AttendanceRecapService::class)->build($month, $noAllowance->id));
+        $this->assertNotNull($filtered);
+        $this->assertFalse($filtered['givesAllowance']);
+
+        $admin = User::create([
+            'name' => 'Admin BMT',
+            'email' => 'admin@example.test',
+            'role' => 'admin',
+            'password' => Hash::make('password'),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('attendances.recap', ['month' => $month, 'location_id' => $noAllowance->id]))
+            ->assertOk()
+            ->assertDontSee('Uang Perhari');
+
+        $this->actingAs($admin)
+            ->get(route('attendances.recap', ['month' => $month, 'location_id' => $office->id]))
+            ->assertOk()
+            ->assertSee('Uang Perhari');
+
+        $this->actingAs($admin)
+            ->get(route('attendances.recap.export', ['format' => 'csv', 'month' => $month, 'location_id' => $noAllowance->id]))
+            ->assertOk()
+            ->assertDontSee('Uang Perhari');
+
+        $this->actingAs($admin)
+            ->get(route('attendances.recap.export', ['format' => 'pdf', 'month' => $month, 'location_id' => $noAllowance->id]))
+            ->assertOk();
     }
 
     /**

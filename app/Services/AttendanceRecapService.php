@@ -154,12 +154,6 @@ class AttendanceRecapService
         $groupedRows = [];
 
         foreach ($groups as $group) {
-            // Kantor yang tidak memberi uang kehadiran tidak ditampilkan
-            // di rekap gabungan. Kalau dipilih langsung, tetap ditampilkan.
-            if (! $office && $group['office'] && ! $group['office']->gives_allowance) {
-                continue;
-            }
-
             $groupWorkDays = AttendanceService::workDays($group['office']);
             $periodWorkDays = WorkingDayCalculator::count($start, $end, $groupWorkDays);
             $rows = [];
@@ -268,6 +262,8 @@ class AttendanceRecapService
             $groupedRows[] = [
                 'label' => $group['label'],
                 'workDays' => $periodWorkDays,
+                // Lokasi tanpa uang kehadiran tidak menampilkan kolom uang.
+                'givesAllowance' => $group['office']?->gives_allowance ?? true,
                 'rows' => $rows,
             ];
         }

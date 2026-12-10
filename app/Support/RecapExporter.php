@@ -38,12 +38,20 @@ class RecapExporter
             foreach ($report['groups'] as $group) {
                 fwrite($out, "\r\n");
                 fputcsv($out, [$group['label']], ';');
-                fputcsv($out, ['No', 'Nama Santri', 'Masuk Tepat Waktu', 'Masuk Terlambat', 'Tidak Masuk', 'Uang Perhari', 'Keterangan'], ';');
+                $headers = ['No', 'Nama Santri', 'Masuk Tepat Waktu', 'Masuk Terlambat', 'Tidak Masuk'];
+                if ($group['givesAllowance']) {
+                    $headers[] = 'Uang Perhari';
+                }
+                $headers[] = 'Keterangan';
+                fputcsv($out, $headers, ';');
 
                 foreach ($group['rows'] as $row) {
-                    fputcsv($out, [
-                        $row['no'], $row['name'], $row['present'], $row['late'], $row['absent'], $row['uang_perhari'], $row['note'],
-                    ], ';');
+                    $values = [$row['no'], $row['name'], $row['present'], $row['late'], $row['absent']];
+                    if ($group['givesAllowance']) {
+                        $values[] = $row['uang_perhari'];
+                    }
+                    $values[] = $row['note'];
+                    fputcsv($out, $values, ';');
                 }
             }
 
@@ -61,7 +69,7 @@ class RecapExporter
         $options->setColumnWidth(30, 2);
         $options->setColumnWidth(17, 3);
         $options->setColumnWidth(17, 4);
-        $options->setColumnWidth(13, 5);
+        $options->setColumnWidth(24, 5);
         $options->setColumnWidth(15, 6);
         $options->setColumnWidth(38, 7);
         $options->setPageSetup(new PageSetup(PageOrientation::PORTRAIT, PaperSize::A4, 0, 1));
@@ -184,7 +192,9 @@ class RecapExporter
             $options->mergeCells(2, $row, 3, $row);
             $options->mergeCells(4, $row, 4, $row + 1);
             $options->mergeCells(5, $row, 5, $row + 1);
-            $options->mergeCells(6, $row, 6, $row + 1);
+            if ($group['givesAllowance']) {
+                $options->mergeCells(6, $row, 6, $row + 1);
+            }
 
             $writer->addRow((new Row([
                 Cell::fromValue('No', $headerStyle),
@@ -192,8 +202,8 @@ class RecapExporter
                 Cell::fromValue('Masuk', $headerStyle),
                 Cell::fromValue(null, $headerStyle),
                 Cell::fromValue('Tidak Masuk', $headerStyle),
-                Cell::fromValue('Uang Perhari', $headerStyle),
-                Cell::fromValue('Keterangan', $headerStyle),
+                Cell::fromValue($group['givesAllowance'] ? 'Uang Perhari' : 'Keterangan', $headerStyle),
+                Cell::fromValue($group['givesAllowance'] ? 'Keterangan' : null, $headerStyle),
             ]))->setHeight(20));
 
             $writer->addRow((new Row([
@@ -214,8 +224,8 @@ class RecapExporter
                     Cell::fromValue($data['present'], $centerStyle),
                     Cell::fromValue($data['late'], $centerStyle),
                     Cell::fromValue($data['absent'], $centerStyle),
-                    Cell::fromValue($data['uang_perhari'], $centerStyle),
-                    Cell::fromValue($data['note'], $noteStyle),
+                    Cell::fromValue($group['givesAllowance'] ? $data['uang_perhari'] : $data['note'], $group['givesAllowance'] ? $centerStyle : $noteStyle),
+                    Cell::fromValue($group['givesAllowance'] ? $data['note'] : null, $noteStyle),
                 ]))->setHeight(20));
                 $row++;
             }

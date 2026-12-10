@@ -96,7 +96,9 @@
                                         <th rowspan="2" class="recap-name">Nama Santri</th>
                                         <th colspan="2">Masuk</th>
                                         <th rowspan="2">Tidak Masuk</th>
-                                        <th rowspan="2">Uang Perhari</th>
+                                        @if ($group['givesAllowance'])
+                                            <th rowspan="2">Uang Perhari</th>
+                                        @endif
                                         <th rowspan="2" class="recap-name">Keterangan</th>
                                     </tr>
                                     <tr>
@@ -112,7 +114,9 @@
                                             <td class="recap-number">{{ $row['present'] }}</td>
                                             <td class="recap-number">{{ $row['late'] }}</td>
                                             <td class="recap-number recap-absent {{ $row['absent'] > 0 ? 'is-filled' : '' }}">{{ $row['absent'] }}</td>
-                                            <td class="recap-number">{{ number_format($row['uang_perhari'], 0, ',', '.') }}</td>
+                                            @if ($group['givesAllowance'])
+                                                <td class="recap-number">{{ number_format($row['uang_perhari'], 0, ',', '.') }}</td>
+                                            @endif
                                             <td class="recap-note">{{ $row['note'] }}</td>
                                         </tr>
                                     @endforeach
@@ -121,7 +125,7 @@
                         </div>
                     @empty
                         <p class="text-body2 mb-0">
-                            Tidak ada data rekap{{ $locationId ? ' di lokasi ini' : '' }} untuk periode ini.
+                            Belum ada karyawan aktif{{ $locationId ? ' di lokasi ini' : '' }}.
                         </p>
                     @endforelse
                 </div>

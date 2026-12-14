@@ -184,7 +184,7 @@
                     <div class="divider verify-divider"></div>
 
                     <form method="POST" action="{{ route('leave-requests.destroy', $leaveRequest) }}"
-                          onsubmit="return confirm('Hapus catatan izin ini?');">
+                          data-confirm="Hapus catatan izin ini?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-text verify-delete">

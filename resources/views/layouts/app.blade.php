@@ -38,6 +38,8 @@
     </div>
 </div>
 
+@include('partials.confirm-modal')
+
 <div class="scroll-top">
     <button type="button" class="fab" aria-label="scroll back to top">
         <x-icon name="ArrowUp" />

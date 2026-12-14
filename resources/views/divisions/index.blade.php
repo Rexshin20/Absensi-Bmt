@@ -77,7 +77,7 @@
                                             <x-icon name="PencilOutline" size="20" />
                                         </a>
                                         <form method="POST" action="{{ route('divisions.destroy', $division) }}"
-                                              onsubmit="return confirm('Hapus divisi {{ $division->name }}?');">
+                                              data-confirm="Hapus divisi {{ $division->name }}?">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="icon-btn icon-btn-sm" aria-label="hapus {{ $division->name }}">

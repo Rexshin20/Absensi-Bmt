@@ -77,7 +77,7 @@
                                             <x-icon name="PencilOutline" size="20" />
                                         </a>
                                         <form method="POST" action="{{ route('positions.destroy', $position) }}"
-                                              onsubmit="return confirm('Hapus jabatan {{ $position->name }}?');">
+                                              data-confirm="Hapus jabatan {{ $position->name }}?">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="icon-btn icon-btn-sm" aria-label="hapus {{ $position->name }}">

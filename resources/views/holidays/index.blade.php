@@ -81,7 +81,7 @@
                                             <x-icon name="PencilOutline" size="20" />
                                         </a>
                                         <form method="POST" action="{{ route('holidays.destroy', $holiday) }}"
-                                              onsubmit="return confirm('Hapus hari libur {{ $holiday->name }}?');">
+                                              data-confirm="Hapus hari libur {{ $holiday->name }}?">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="icon-btn icon-btn-sm" aria-label="hapus {{ $holiday->name }}">

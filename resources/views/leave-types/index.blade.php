@@ -86,7 +86,7 @@
                                             <x-icon name="PencilOutline" size="20" />
                                         </a>
                                         <form method="POST" action="{{ route('leave-types.destroy', $leaveType) }}"
-                                              onsubmit="return confirm('Hapus jenis izin {{ $leaveType->name }}?');">
+                                              data-confirm="Hapus jenis izin {{ $leaveType->name }}?">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="icon-btn icon-btn-sm" aria-label="hapus {{ $leaveType->name }}">

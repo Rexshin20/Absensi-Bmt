@@ -126,7 +126,7 @@
                                             <x-icon name="PencilOutline" size="20" />
                                         </a>
                                         <form method="POST" action="{{ route('office-locations.destroy', $location) }}"
-                                              onsubmit="return confirm('Hapus lokasi {{ $location->name }}?');">
+                                              data-confirm="Hapus lokasi {{ $location->name }}?">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="icon-btn icon-btn-sm" aria-label="hapus {{ $location->name }}">

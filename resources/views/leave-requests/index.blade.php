@@ -118,7 +118,7 @@
                                             <x-icon name="EyeOutline" size="20" />
                                         </a>
                                         <form method="POST" action="{{ route('leave-requests.destroy', $leaveRequest) }}"
-                                              onsubmit="return confirm('Hapus catatan izin ini?');">
+                                              data-confirm="Hapus catatan izin ini?">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="icon-btn icon-btn-sm" aria-label="hapus catatan izin">

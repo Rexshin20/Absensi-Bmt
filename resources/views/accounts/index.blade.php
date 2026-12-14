@@ -86,7 +86,7 @@
                                         </a>
                                         @if ($account->id !== auth()->id())
                                             <form method="POST" action="{{ route('accounts.destroy', $account) }}"
-                                                  onsubmit="return confirm('Hapus akun {{ $account->name }}?');">
+                                                  data-confirm="Hapus akun {{ $account->name }}?">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="icon-btn icon-btn-sm" aria-label="hapus {{ $account->name }}">

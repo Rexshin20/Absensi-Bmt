@@ -220,7 +220,7 @@
                                             aria-label="Lihat detail absensi {{ $attendance->employee->name }}"
                                             data-employee="{{ $attendance->employee->name }}"
                                             data-date="{{ $attendance->date->format('d/m/Y') }}"
-                                            data-time="{{ $attendance->check_in_time->format('H:i') }} WIB"
+                                            data-time="{{ $attendance->check_in_time->format('H:i:s') }} WIB"
                                             data-status="{{ $attendance->statusLabel() }}"
                                             data-status-class="{{ $attendance->status === 'late' ? 'chip-error' : 'chip-success' }}"
                                             data-type="{{ $attendance->typeLabel() }}"

@@ -10,6 +10,7 @@ use App\Models\OfficeLocation;
 use App\Models\Setting;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class AttendanceService
 {
@@ -89,6 +90,27 @@ class AttendanceService
         }
 
         return $best;
+    }
+
+    /**
+     * Shift yang berlaku pada waktu absen: shift terakhir yang sudah dimulai,
+     * dengan toleransi datang lebih awal. Dipakai untuk menolak absen ganda
+     * ketika waktu absen berada di antara dua shift.
+     *
+     * @param  array<int, string>  $starts
+     */
+    private static function shiftForTime(array $starts, CarbonInterface $at, int $earlyMinutes = 60): string
+    {
+        $minutes = ((int) $at->format('H') * 60) + (int) $at->format('i') + $earlyMinutes;
+        $chosen = $starts[0];
+
+        foreach ($starts as $start) {
+            if (self::minutesOfDay($start) <= $minutes) {
+                $chosen = $start;
+            }
+        }
+
+        return $chosen;
     }
 
     private static function minutesOfDay(string $time): int
@@ -258,66 +280,89 @@ class AttendanceService
             }
         }
 
-        $workStarts = self::workStarts($location, $employee);
-        $workStart = self::nearestWorkStart($location, $at, $employee);
-        $maxCheckIns = self::maxCheckInsPerDay($location, $employee);
+        return DB::transaction(function () use (
+            $employee,
+            $location,
+            $latitude,
+            $longitude,
+            $at,
+            $date,
+            $type,
+            $fieldNote,
+            $source,
+            $distance
+        ) {
+            // Kunci baris karyawan agar dua permintaan bersamaan tidak
+            // sama-sama lolos pengecekan lalu tercatat dua kali.
+            Employee::whereKey($employee->id)->lockForUpdate()->first();
 
-        $todayAttendances = Attendance::query()
-            ->with('officeLocation')
-            ->where('employee_id', $employee->id)
-            ->where('date', $date)
-            ->orderBy('check_in_time')
-            ->get();
+            $workStarts = self::workStarts($location, $employee);
+            $workStart = self::nearestWorkStart($location, $at, $employee);
+            $maxCheckIns = self::maxCheckInsPerDay($location, $employee);
 
-        if ($todayAttendances->count() >= $maxCheckIns) {
-            throw new CheckInFailed(sprintf(
-                '%s sudah absen %d kali hari ini (maksimal %d shift).',
-                $employee->name,
-                $todayAttendances->count(),
-                $maxCheckIns
-            ));
-        }
+            $todayAttendances = Attendance::query()
+                ->with('officeLocation')
+                ->where('employee_id', $employee->id)
+                ->where('date', $date)
+                ->orderBy('check_in_time')
+                ->get();
 
-        $sameShift = $todayAttendances->contains(function (Attendance $existing) use ($employee, $workStart) {
-            return self::nearestWorkStart($existing->officeLocation, $existing->check_in_time, $employee) === $workStart;
+            if ($todayAttendances->count() >= $maxCheckIns) {
+                throw new CheckInFailed(sprintf(
+                    '%s sudah absen %d kali hari ini (maksimal %d shift).',
+                    $employee->name,
+                    $todayAttendances->count(),
+                    $maxCheckIns
+                ));
+            }
+
+            // Tentukan shift dari jam yang sudah lewat, bukan sekadar yang
+            // paling dekat, supaya absen kedua di antara dua shift ditolak.
+            $currentShift = self::shiftForTime($workStarts, $at);
+
+            $sameShift = $todayAttendances->contains(function (Attendance $existing) use ($employee, $currentShift) {
+                $existingStarts = self::workStarts($existing->officeLocation, $employee);
+
+                return self::shiftForTime($existingStarts, $existing->check_in_time) === $currentShift;
+            });
+
+            if ($sameShift) {
+                $shiftIndex = array_search($currentShift, $workStarts, true);
+                $shiftLabel = $shiftIndex === false
+                    ? $currentShift
+                    : 'shift '.($shiftIndex + 1).' ('.$currentShift.')';
+
+                throw new CheckInFailed(sprintf(
+                    '%s sudah absen untuk %s. Silakan absen di shift berikutnya.',
+                    $employee->name,
+                    $shiftLabel
+                ));
+            }
+
+            // Dinas luar tidak pernah dihitung terlambat.
+            $status = $type === Attendance::TYPE_FIELD
+                ? 'present'
+                : ($at->format('H:i') > $workStart ? 'late' : 'present');
+
+            $locationName = $type === Attendance::TYPE_FIELD
+                ? $this->geocoder->placeName($latitude, $longitude)
+                : null;
+
+            return Attendance::create([
+                'employee_id' => $employee->id,
+                'office_location_id' => $location?->id,
+                'date' => $date,
+                'check_in_time' => $at->format('H:i:s'),
+                'status' => $status,
+                'attendance_type' => $type,
+                'latitude' => $latitude,
+                'longitude' => $longitude,
+                'distance_m' => $distance === null ? 0 : (int) round($distance),
+                'field_note' => $fieldNote,
+                'location_name' => $locationName,
+                'source' => $source,
+            ]);
         });
-
-        if ($sameShift) {
-            $shiftIndex = array_search($workStart, $workStarts, true);
-            $shiftLabel = $shiftIndex === false
-                ? $workStart
-                : 'shift '.($shiftIndex + 1).' ('.$workStart.')';
-
-            throw new CheckInFailed(sprintf(
-                '%s sudah absen untuk %s. Silakan absen di shift berikutnya.',
-                $employee->name,
-                $shiftLabel
-            ));
-        }
-
-        // Dinas luar tidak pernah dihitung terlambat.
-        $status = $type === Attendance::TYPE_FIELD
-            ? 'present'
-            : ($at->format('H:i') > $workStart ? 'late' : 'present');
-
-        $locationName = $type === Attendance::TYPE_FIELD
-            ? $this->geocoder->placeName($latitude, $longitude)
-            : null;
-
-        return Attendance::create([
-            'employee_id' => $employee->id,
-            'office_location_id' => $location?->id,
-            'date' => $date,
-            'check_in_time' => $at->format('H:i:s'),
-            'status' => $status,
-            'attendance_type' => $type,
-            'latitude' => $latitude,
-            'longitude' => $longitude,
-            'distance_m' => $distance === null ? 0 : (int) round($distance),
-            'field_note' => $fieldNote,
-            'location_name' => $locationName,
-            'source' => $source,
-        ]);
     }
 
     public static function distanceInMeters(float $lat1, float $lng1, float $lat2, float $lng2): float

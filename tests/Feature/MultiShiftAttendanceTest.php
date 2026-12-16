@@ -48,6 +48,20 @@ class MultiShiftAttendanceTest extends TestCase
         $service->checkIn($employee, $office->latitude, $office->longitude, $day->copy()->setTime(8, 10));
     }
 
+    public function test_check_in_between_two_shifts_is_still_the_same_shift(): void
+    {
+        [$employee, $office] = $this->employeeWithShifts(['08:00', '13:00']);
+        $service = app(AttendanceService::class);
+        $day = now()->setTime(0, 0);
+
+        $service->checkIn($employee, $office->latitude, $office->longitude, $day->copy()->setTime(10, 29));
+
+        $this->expectException(CheckInFailed::class);
+        $this->expectExceptionMessage('shift 1');
+
+        $service->checkIn($employee, $office->latitude, $office->longitude, $day->copy()->setTime(10, 31));
+    }
+
     public function test_employee_with_one_shift_cannot_check_in_twice(): void
     {
         [$employee, $office] = $this->employeeWithShifts(['08:00']);

@@ -66,8 +66,8 @@ class RecapExporter
         $options->DEFAULT_ROW_STYLE->setFontName($fontName)->setFontSize(11);
         $options->setColumnWidth(8, 1);
         $options->setColumnWidth(26, 2);
-        $options->setColumnWidth(13, 3);
-        $options->setColumnWidth(13, 4);
+        $options->setColumnWidth(16, 3);
+        $options->setColumnWidth(16, 4);
         $options->setColumnWidth(14, 5);
         $options->setColumnWidth(18, 6);
         $options->setColumnWidth(30, 7);
@@ -148,7 +148,7 @@ class RecapExporter
         $row = 1;
 
         foreach ($report['groups'] as $group) {
-            $lastCol = $group['givesAllowance'] ? 6 : 5;
+            $lastCol = 6;
 
             $headingCells = fn (string $text, Style $style) => array_merge(
                 [Cell::fromValue($text, $style)],
@@ -171,38 +171,33 @@ class RecapExporter
             $options->mergeCells(1, $row, 1, $row + 1);
             $options->mergeCells(2, $row, 3, $row);
             $options->mergeCells(4, $row, 4, $row + 1);
-            $options->mergeCells(5, $row, 5, $row + 1);
             if ($group['givesAllowance']) {
+                $options->mergeCells(5, $row, 5, $row + 1);
                 $options->mergeCells(6, $row, 6, $row + 1);
+            } else {
+                // Kolom keterangan memakai dua kolom sekaligus supaya lega.
+                $options->mergeCells(5, $row, 6, $row + 1);
             }
 
-            $headerCells = [
+            $writer->addRow((new Row([
                 Cell::fromValue('No.', $headerStyle),
                 Cell::fromValue('NAMA SANTRI', $headerStyle),
                 Cell::fromValue('MASUK', $headerStyle),
                 Cell::fromValue(null, $headerStyle),
                 Cell::fromValue('TIDAK MASUK', $headerStyle),
-            ];
-            if ($group['givesAllowance']) {
-                $headerCells[] = Cell::fromValue('UANG KEHADIRAN', $headerStyle);
-            }
-            $headerCells[] = Cell::fromValue('KETERANGAN', $headerStyle);
+                Cell::fromValue($group['givesAllowance'] ? 'UANG KEHADIRAN' : 'KETERANGAN', $headerStyle),
+                Cell::fromValue($group['givesAllowance'] ? 'KETERANGAN' : null, $headerStyle),
+            ]))->setHeight(20));
 
-            $writer->addRow((new Row($headerCells))->setHeight(20));
-
-            $subHeaderCells = [
+            $writer->addRow((new Row([
                 Cell::fromValue(null, $headerStyle),
                 Cell::fromValue(null, $headerStyle),
                 Cell::fromValue('TEPAT WAKTU', $headerStyle),
                 Cell::fromValue('TERLAMBAT', $headerStyle),
                 Cell::fromValue(null, $headerStyle),
                 Cell::fromValue(null, $headerStyle),
-            ];
-            if ($group['givesAllowance']) {
-                $subHeaderCells[] = Cell::fromValue(null, $headerStyle);
-            }
-
-            $writer->addRow((new Row($subHeaderCells))->setHeight(22));
+                Cell::fromValue(null, $headerStyle),
+            ]))->setHeight(24));
             $row += 2;
 
             foreach ($group['rows'] as $data) {
@@ -217,8 +212,17 @@ class RecapExporter
                     $cells[] = Cell::fromValue($data['uang_perhari'], $moneyStyle);
                 }
                 $cells[] = Cell::fromValue($data['note'], $noteStyle);
+                $cells[] = Cell::fromValue(null, $noteStyle);
 
-                $writer->addRow((new Row($cells))->setHeight(20));
+                if (! $group['givesAllowance']) {
+                    $options->mergeCells(5, $row, 6, $row);
+                }
+
+                // Tinggi baris mengikuti panjang keterangan supaya tidak terpotong.
+                $noteWidth = $group['givesAllowance'] ? 26 : 40;
+                $noteLines = max(1, (int) ceil(mb_strlen($data['note']) / $noteWidth));
+
+                $writer->addRow((new Row($cells))->setHeight(max(20, $noteLines * 15)));
                 $row++;
             }
 

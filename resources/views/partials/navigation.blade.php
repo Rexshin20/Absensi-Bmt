@@ -25,6 +25,13 @@
             'active' => request()->routeIs('leave-requests.*'),
             'badge' => $pendingLeaveCount,
         ],
+        [
+            'title' => 'Laporan Harian',
+            'icon' => 'FileDocumentOutline',
+            'path' => '/absensi/harian',
+            'route' => 'attendances.daily',
+            'active' => request()->routeIs('attendances.daily*'),
+        ],
         ['section' => 'Master Data'],
         [
             'title' => 'Santri',

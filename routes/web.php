@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\AttendanceDailyReportController;
 use App\Http\Controllers\AttendancePhotoController;
 use App\Http\Controllers\AttendanceProofReportController;
 use App\Http\Controllers\AttendanceReportController;
@@ -73,6 +74,9 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/absensi/absen', [AttendanceController::class, 'checkIn'])->name('attendances.check-in');
     Route::get('/absensi/rekap', [AttendanceReportController::class, 'index'])->name('attendances.recap');
     Route::get('/absensi/rekap/export/{format}', [AttendanceReportController::class, 'export'])->name('attendances.recap.export');
+
+    Route::get('/absensi/harian', [AttendanceDailyReportController::class, 'index'])->name('attendances.daily');
+    Route::get('/absensi/harian/export/{format}', [AttendanceDailyReportController::class, 'export'])->name('attendances.daily.export');
 
     Route::get('/absensi/laporan-bukti', [AttendanceProofReportController::class, 'index'])->name('attendances.proof');
     Route::get('/absensi/laporan-bukti/export/pdf', [AttendanceProofReportController::class, 'export'])->name('attendances.proof.export');

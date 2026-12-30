@@ -119,6 +119,9 @@
                     <noscript><button type="submit" class="btn btn-outlined btn-sm">Lihat</button></noscript>
                 </form>
                 <div class="date-actions">
+                    <button type="button" class="btn btn-outlined" data-modal-open="daily-modal">
+                        <x-icon name="FileDocumentOutline" size="18" class="mr-1" /> Buat Laporan Harian
+                    </button>
                     <button type="button" class="btn btn-outlined" data-modal-open="proof-modal">
                         <x-icon name="ImageMultipleOutline" size="18" class="mr-1" /> Buat Bukti Absensi
                     </button>
@@ -285,6 +288,31 @@
                 <button type="submit" class="btn btn-contained" id="checkin-submit">Ambil Lokasi & Absen</button>
             </div>
         </form>
+    </x-crud-modal>
+
+    {{-- Modal laporan harian --}}
+    <x-crud-modal id="daily-modal"
+                  title="Buat Laporan Harian"
+                  subheader="Pilih tanggal dan format file, lalu unduh laporan kehadiran satu hari.">
+        <div class="modal-content">
+            <div class="form-control">
+                <input type="date" id="daily-date" class="input" value="{{ $date }}">
+                <label class="form-label-float" for="daily-date">Tanggal</label>
+            </div>
+            <div class="form-control" style="margin-top: 1rem;">
+                <select id="daily-format" class="input">
+                    <option value="pdf">PDF (.pdf)</option>
+                    <option value="xlsx">Excel (.xlsx)</option>
+                    <option value="csv">CSV (.csv)</option>
+                </select>
+                <label class="form-label-float" for="daily-format">Format file</label>
+            </div>
+            <p class="geo-status">Lokasi: {{ $selectedLocation?->name ?? 'Semua lokasi kantor' }}</p>
+        </div>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-text" data-modal-close>Batal</button>
+            <button type="button" class="btn btn-contained" id="daily-download">Unduh Laporan</button>
+        </div>
     </x-crud-modal>
 
     {{-- Modal rekap bulanan --}}
@@ -479,6 +507,17 @@
 
             document.getElementById('location_id').addEventListener('change', function () {
                 this.form.submit();
+            });
+
+            var dailyDownload = document.getElementById('daily-download');
+            dailyDownload.addEventListener('click', function () {
+                var url = new URL(@json(route('attendances.daily.export', ['format' => '__format__'])), window.location.origin);
+                url.pathname = url.pathname.replace('__format__', document.getElementById('daily-format').value);
+                url.searchParams.set('date', document.getElementById('daily-date').value || @json($date));
+                @if ($locationId)
+                    url.searchParams.set('location_id', @json((string) $locationId));
+                @endif
+                window.location.href = url.toString();
             });
 
             var recapMonth = document.getElementById('recap-month');

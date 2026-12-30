@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Attendance;
 use App\Models\Employee;
+use App\Models\Holiday;
 use App\Models\LeaveRequest;
 use App\Models\OfficeLocation;
 use App\Support\WorkingDayCalculator;
@@ -15,6 +16,16 @@ class AttendanceRecapService
     private const MONTHS = [
         1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
         'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ];
+
+    private const DAY_NAMES = [
+        1 => 'Senin',
+        2 => 'Selasa',
+        3 => 'Rabu',
+        4 => 'Kamis',
+        5 => 'Jumat',
+        6 => 'Sabtu',
+        7 => 'Minggu',
     ];
 
     private const DAILY_ALLOWANCE = 5000;
@@ -276,6 +287,180 @@ class AttendanceRecapService
             'locationId' => $locationId,
             'cutoffLabel' => $cutoffLabel,
             'groups' => $groupedRows,
+            'generatedAt' => now()->format('d/m/Y H:i'),
+        ];
+    }
+
+    /**
+     * Laporan harian: kehadiran seluruh karyawan aktif pada satu tanggal,
+     * dikelompokkan per kantor seperti rekap bulanan.
+     */
+    public function buildDaily(?string $date, ?int $locationId): array
+    {
+        $day = Carbon::createFromFormat('Y-m-d', $date ?: now()->toDateString())->startOfDay();
+        $dateString = $day->toDateString();
+        $office = $locationId ? OfficeLocation::find($locationId) : null;
+
+        $holiday = Holiday::query()
+            ->where('start_date', '<=', $dateString)
+            ->where(function ($query) use ($dateString) {
+                $query->whereNull('end_date')
+                    ->orWhere('end_date', '>=', $dateString);
+            })
+            ->first();
+
+        $employees = Employee::query()
+            ->where('is_active', true)
+            ->with(['officeLocation', 'officeLocations'])
+            ->when($locationId, function ($query) use ($locationId) {
+                $query->where(function ($query) use ($locationId) {
+                    $query->where('office_location_id', $locationId)
+                        ->orWhereHas('officeLocations', fn ($query) => $query->where('office_locations.id', $locationId));
+                });
+            })
+            ->orderBy('name')
+            ->get();
+
+        $employeeIds = $employees->pluck('id');
+
+        $attendances = Attendance::query()
+            ->with('officeLocation')
+            ->where('date', $dateString)
+            ->whereIn('employee_id', $employeeIds)
+            ->orderBy('check_in_time')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('employee_id');
+
+        $leaves = LeaveRequest::with('leaveType')
+            ->where('status', 'approved')
+            ->whereIn('employee_id', $employeeIds)
+            ->where('start_date', '<=', $dateString)
+            ->where('end_date', '>=', $dateString)
+            ->get()
+            ->groupBy('employee_id');
+
+        $groups = $this->sortGroups($office
+            ? [['label' => $office->name, 'office' => $office, 'members' => $employees]]
+            : $this->groupByOffice($employees));
+
+        $groupedRows = [];
+        $summary = [
+            'present' => 0,
+            'late' => 0,
+            'absent' => 0,
+            'records' => 0,
+            'allowance' => 0,
+        ];
+
+        foreach ($groups as $group) {
+            $groupWorkDays = AttendanceService::workDays($group['office']);
+            $isWorkDay = $holiday === null && in_array($day->isoWeekday(), $groupWorkDays, true);
+            $rows = [];
+
+            foreach ($group['members']->values() as $index => $employee) {
+                $records = $attendances->get($employee->id, collect());
+                $joined = ! $employee->join_date || $employee->join_date->lte($day);
+                $expected = $isWorkDay && $joined;
+
+                $locations = [];
+                foreach ($records as $record) {
+                    if ($record->isFieldDuty()) {
+                        $label = trim(($record->location_name ?: 'Dinas Luar')
+                            .($record->field_note ? ' — '.$record->field_note : ''));
+                    } else {
+                        $label = $record->officeLocation?->name ?? '';
+                    }
+
+                    if ($label !== '') {
+                        $locations[$label] = true;
+                    }
+                }
+
+                $hasLate = $records->contains(fn (Attendance $record) => $record->status === 'late');
+
+                if ($records->isNotEmpty()) {
+                    $statusKey = $hasLate ? 'late' : 'present';
+                    $statusLabel = $hasLate ? 'Terlambat' : 'Hadir';
+                } elseif ($expected) {
+                    $statusKey = 'absent';
+                    $statusLabel = 'Belum absen';
+                } else {
+                    $statusKey = 'off';
+                    $statusLabel = 'Libur';
+                }
+
+                $notes = [];
+
+                if ($statusKey === 'absent') {
+                    $leaveNames = $leaves->get($employee->id, collect())
+                        ->map(fn (LeaveRequest $leave) => $leave->leaveType?->name ?? 'Izin')
+                        ->unique()
+                        ->values();
+
+                    $notes[] = $leaveNames->isNotEmpty()
+                        ? $leaveNames->implode(', ')
+                        : 'tanpa keterangan';
+                } elseif ($statusKey === 'off' && $holiday) {
+                    $notes[] = $holiday->typeLabel().': '.$holiday->name;
+                }
+
+                if ($records->count() > 1) {
+                    $notes[] = 'absen '.$records->count().'x';
+                }
+
+                // Uang kehadiran dihitung per hari, sama seperti rekap bulanan:
+                // hari dengan absen terlambat tidak mendapat uang kehadiran.
+                $hasAllowableRecord = ! $hasLate && $records->contains(function (Attendance $record) {
+                    return $record->status === 'present'
+                        && ($record->isFieldDuty() || $record->officeLocation?->gives_allowance !== false);
+                });
+                $allowance = $hasAllowableRecord ? self::DAILY_ALLOWANCE : 0;
+
+                $rows[] = [
+                    'no' => $index + 1,
+                    'name' => $employee->name,
+                    'times' => $records->map(fn (Attendance $record) => $record->check_in_time->format('H:i'))->implode(', '),
+                    'check_in_count' => $records->count(),
+                    'status' => $statusLabel,
+                    'status_key' => $statusKey,
+                    'location' => implode(', ', array_keys($locations)),
+                    'allowance' => $allowance,
+                    'note' => implode(', ', $notes),
+                ];
+
+                if ($statusKey === 'present') {
+                    $summary['present']++;
+                } elseif ($statusKey === 'late') {
+                    $summary['late']++;
+                } elseif ($statusKey === 'absent') {
+                    $summary['absent']++;
+                }
+
+                $summary['records'] += $records->count();
+                $summary['allowance'] += $allowance;
+            }
+
+            $groupedRows[] = [
+                'label' => $group['label'],
+                // Lokasi tanpa uang kehadiran tidak menampilkan kolom uang.
+                'givesAllowance' => $group['office']?->gives_allowance ?? true,
+                'isWorkDay' => $isWorkDay,
+                'rows' => $rows,
+            ];
+        }
+
+        $dateLabel = self::DAY_NAMES[$day->isoWeekday()].', '.$day->day.' '.self::MONTHS[$day->month].' '.$day->year;
+
+        return [
+            'date' => $dateString,
+            'dateLabel' => $dateLabel,
+            'dateLabelUpper' => mb_strtoupper($dateLabel),
+            'officeLabel' => $office?->name ?? 'Semua lokasi kantor',
+            'locationId' => $locationId,
+            'holidayLabel' => $holiday ? $holiday->typeLabel().': '.$holiday->name : null,
+            'groups' => $groupedRows,
+            'summary' => $summary,
             'generatedAt' => now()->format('d/m/Y H:i'),
         ];
     }

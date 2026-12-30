@@ -46,7 +46,10 @@ return [
     |
     */
 
-    'expiration' => (int) env('SANCTUM_EXPIRATION', 43200),
+    // Aplikasi absensi karyawan harus tetap login sampai pengguna menekan
+    // "Keluar". Sebelumnya token kedaluwarsa otomatis setelah 30 hari
+    // (43200 menit) sehingga pengguna tiba-tiba ter-logout.
+    'expiration' => null,
 
     /*
     |--------------------------------------------------------------------------

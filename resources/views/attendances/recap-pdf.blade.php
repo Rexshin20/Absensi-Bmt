@@ -93,12 +93,30 @@
         }
 
         td.money {
-            text-align: left;
             white-space: nowrap;
         }
 
-        td.money .amount {
-            float: right;
+        table.money-inner {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0;
+        }
+
+        table.money-inner td {
+            border: none;
+            padding: 0;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        table.money-inner td.currency {
+            text-align: left;
+            width: 22%;
+        }
+
+        table.money-inner td.amount {
+            text-align: right;
+            width: 78%;
         }
 
         .footer {
@@ -142,7 +160,14 @@
                             <td class="center">{{ $row['late'] }}</td>
                             <td class="center">{{ $row['absent'] }}</td>
                             @if ($group['givesAllowance'])
-                                <td class="money">Rp <span class="amount">{{ number_format($row['uang_perhari'], 2, ',', '.') }}</span></td>
+                                <td class="money">
+                                    <table class="money-inner">
+                                        <tr>
+                                            <td class="currency">Rp</td>
+                                            <td class="amount">{{ number_format($row['uang_perhari'], 2, ',', '.') }}</td>
+                                        </tr>
+                                    </table>
+                                </td>
                             @endif
                             <td class="note">{{ $row['note'] }}</td>
                         </tr>

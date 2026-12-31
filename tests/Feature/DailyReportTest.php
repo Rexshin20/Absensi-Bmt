@@ -77,6 +77,30 @@ class DailyReportTest extends TestCase
         $this->assertSame('Pasar — Kunjungan', $rows['Eka']['location']);
     }
 
+    public function test_daily_report_handles_multiple_check_ins_with_mixed_status(): void
+    {
+        $office = $this->office();
+        $employee = $this->employee($office, 'Fajar');
+
+        $this->attendance($employee, $office, '07:50:00', 'present');
+        $this->attendance($employee, $office, '13:15:00', 'late');
+
+        $report = app(AttendanceRecapService::class)->buildDaily('2026-12-30', $office->id);
+
+        $this->assertSame(1, $report['summary']['present']);
+        $this->assertSame(1, $report['summary']['late']);
+        $this->assertSame(0, $report['summary']['absent']);
+        $this->assertSame(2, $report['summary']['records']);
+        $this->assertSame(5000, $report['summary']['allowance']);
+
+        $row = $report['groups'][0]['rows'][0];
+
+        $this->assertSame('07:50, 13:15', $row['times']);
+        $this->assertSame('Hadir, Terlambat', $row['status']);
+        $this->assertSame(5000, $row['allowance']);
+        $this->assertSame('absen 2x (07:50, 13:15)', $row['note']);
+    }
+
     public function test_daily_report_page_and_exports_can_be_opened(): void
     {
         $admin = User::create([

@@ -178,22 +178,17 @@ class AttendanceRecapService
                 $workDays = $from->gt($end) ? 0 : WorkingDayCalculator::count($from, $end, $groupWorkDays);
 
                 $records = $attendances->get($employee->id, collect());
-                $lateDates = $records->where('status', 'late')
-                    ->pluck('date')
-                    ->map(fn ($date) => $date->toDateString())
-                    ->unique();
-                $presentDates = $records->where('status', 'present')
-                    ->pluck('date')
-                    ->map(fn ($date) => $date->toDateString())
-                    ->unique()
-                    ->diff($lateDates);
-                $attendedDays = $records->pluck('date')
-                    ->map(fn ($date) => $date->toDateString())
-                    ->unique()
-                    ->count();
+                $recordsByDate = $records
+                    ->sortBy(fn (Attendance $record) => $record->check_in_time->format('H:i:s')
+                        .'-'.str_pad((string) $record->id, 10, '0', STR_PAD_LEFT))
+                    ->groupBy(fn (Attendance $record) => $record->date->toDateString())
+                    ->sortKeys();
 
-                $present = $presentDates->count();
-                $late = $lateDates->count();
+                // Tepat waktu, terlambat, dan uang kehadiran dihitung per kali absen (shift).
+                // Tidak masuk tetap dihitung per hari kerja.
+                $present = $records->where('status', 'present')->count();
+                $late = $records->where('status', 'late')->count();
+                $attendedDays = $recordsByDate->count();
                 $absent = max(0, $workDays - $attendedDays);
 
                 $leaveDays = 0;
@@ -227,31 +222,28 @@ class AttendanceRecapService
                     $notes[] = 'tanpa keterangan '.$absent.' hari';
                 }
 
-                // Tandai hari dengan absen lebih dari sekali (mis. 2 shift).
-                $checkInsPerDate = $records
-                    ->groupBy(fn (Attendance $record) => $record->date->toDateString())
-                    ->map->count();
-                $multipleCheckInDays = $checkInsPerDate->filter(fn (int $count) => $count > 1);
+                // Tandai hari dengan absen lebih dari sekali (mis. 2 shift / lembur) beserta jamnya.
+                $multipleCheckInDates = $recordsByDate->filter(fn (Collection $dayRecords) => $dayRecords->count() > 1);
 
-                foreach ($multipleCheckInDays->countBy()->sortKeys() as $count => $days) {
-                    $notes[] = $days.' hari absen '.$count.'x';
+                foreach ($multipleCheckInDates->groupBy->count()->sortKeys() as $count => $dates) {
+                    $timeDetails = $dates
+                        ->map(fn (Collection $dayRecords) => $dayRecords->first()->date->format('d/m')
+                            .': '.$dayRecords->map(fn (Attendance $record) => $record->check_in_time->format('H:i'))->implode(', '))
+                        ->implode('; ');
+
+                    $notes[] = $dates->count().' hari absen '.$count.'x ('.$timeDetails.')';
                 }
 
                 $note = implode(', ', $notes);
 
-                // Uang kehadiran dihitung dari absen tepat waktu, baik kantor
+                // Uang kehadiran dihitung per absen tepat waktu, baik kantor
                 // maupun dinas luar. Absen kantor hanya dihitung kalau
                 // lokasinya diberi tanda "dapat uang kehadiran".
-                $allowanceDays = $records
-                    ->where('status', 'present')
-                    ->filter(fn (Attendance $record) => $record->isFieldDuty()
-                        || $record->officeLocation?->gives_allowance !== false)
-                    ->pluck('date')
-                    ->map(fn ($date) => $date->toDateString())
-                    ->unique()
-                    ->diff($lateDates)
+                $allowanceCount = $records
+                    ->filter(fn (Attendance $record) => $record->status === 'present'
+                        && ($record->isFieldDuty() || $record->officeLocation?->gives_allowance !== false))
                     ->count();
-                $allowance = $allowanceDays * self::DAILY_ALLOWANCE;
+                $allowance = $allowanceCount * self::DAILY_ALLOWANCE;
 
                 $rows[] = [
                     'no' => $index + 1,
@@ -377,11 +369,20 @@ class AttendanceRecapService
                     }
                 }
 
-                $hasLate = $records->contains(fn (Attendance $record) => $record->status === 'late');
+                $presentCount = $records->where('status', 'present')->count();
+                $lateCount = $records->where('status', 'late')->count();
 
                 if ($records->isNotEmpty()) {
-                    $statusKey = $hasLate ? 'late' : 'present';
-                    $statusLabel = $hasLate ? 'Terlambat' : 'Hadir';
+                    if ($presentCount > 0 && $lateCount > 0) {
+                        $statusKey = 'late';
+                        $statusLabel = 'Hadir, Terlambat';
+                    } elseif ($lateCount > 0) {
+                        $statusKey = 'late';
+                        $statusLabel = 'Terlambat';
+                    } else {
+                        $statusKey = 'present';
+                        $statusLabel = 'Hadir';
+                    }
                 } elseif ($expected) {
                     $statusKey = 'absent';
                     $statusLabel = 'Belum absen';
@@ -406,16 +407,16 @@ class AttendanceRecapService
                 }
 
                 if ($records->count() > 1) {
-                    $notes[] = 'absen '.$records->count().'x';
+                    $times = $records->map(fn (Attendance $record) => $record->check_in_time->format('H:i'))->implode(', ');
+                    $notes[] = 'absen '.$records->count().'x ('.$times.')';
                 }
 
-                // Uang kehadiran dihitung per hari, sama seperti rekap bulanan:
-                // hari dengan absen terlambat tidak mendapat uang kehadiran.
-                $hasAllowableRecord = ! $hasLate && $records->contains(function (Attendance $record) {
-                    return $record->status === 'present'
-                        && ($record->isFieldDuty() || $record->officeLocation?->gives_allowance !== false);
-                });
-                $allowance = $hasAllowableRecord ? self::DAILY_ALLOWANCE : 0;
+                // Uang kehadiran dihitung per absen tepat waktu, sama seperti rekap bulanan.
+                $allowanceCount = $records
+                    ->filter(fn (Attendance $record) => $record->status === 'present'
+                        && ($record->isFieldDuty() || $record->officeLocation?->gives_allowance !== false))
+                    ->count();
+                $allowance = $allowanceCount * self::DAILY_ALLOWANCE;
 
                 $rows[] = [
                     'no' => $index + 1,
@@ -429,11 +430,9 @@ class AttendanceRecapService
                     'note' => implode(', ', $notes),
                 ];
 
-                if ($statusKey === 'present') {
-                    $summary['present']++;
-                } elseif ($statusKey === 'late') {
-                    $summary['late']++;
-                } elseif ($statusKey === 'absent') {
+                $summary['present'] += $presentCount;
+                $summary['late'] += $lateCount;
+                if ($statusKey === 'absent') {
                     $summary['absent']++;
                 }
 

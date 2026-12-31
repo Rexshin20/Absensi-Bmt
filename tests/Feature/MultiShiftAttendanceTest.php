@@ -204,11 +204,12 @@ class MultiShiftAttendanceTest extends TestCase
         ]);
     }
 
-    public function test_recap_counts_multiple_check_ins_as_one_day(): void
+    public function test_recap_counts_multiple_check_ins_per_shift_and_includes_times(): void
     {
         [$employee, $office] = $this->employeeWithShifts(['08:00', '13:00']);
         $month = now()->subMonthNoOverflow();
-        $date = $month->copy()->startOfMonth()->toDateString();
+        $day = $month->copy()->startOfMonth();
+        $date = $day->toDateString();
 
         foreach (['08:00', '13:00'] as $time) {
             Attendance::create([
@@ -231,11 +232,12 @@ class MultiShiftAttendanceTest extends TestCase
             ->firstWhere('name', $employee->name);
 
         $this->assertNotNull($row);
-        $this->assertSame(1, $row['present']);
+        $this->assertSame(2, $row['present']);
         $this->assertSame(0, $row['late']);
         $this->assertSame($month->daysInMonth - 1, $row['absent']);
         $this->assertSame(2, $row['check_ins']);
-        $this->assertStringContainsString('1 hari absen 2x', $row['note']);
+        $this->assertSame(10000, $row['allowance']);
+        $this->assertStringContainsString('1 hari absen 2x ('.$day->format('d/m').': 08:00, 13:00)', $row['note']);
     }
 
     public function test_recap_allowance_counts_office_and_field_attendance(): void

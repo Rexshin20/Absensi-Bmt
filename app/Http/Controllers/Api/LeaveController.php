@@ -29,7 +29,7 @@ class LeaveController extends Controller
 
         $leaves = LeaveRequest::with('leaveType')
             ->where('employee_id', $employee?->id)
-            ->orderByDesc('created_at')
+            ->orderByDesc('start_date')
             ->orderByDesc('id')
             ->limit(60)
             ->get();

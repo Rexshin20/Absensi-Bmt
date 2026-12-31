@@ -72,6 +72,7 @@
                     </div>
                 </div>
                 <table class="table" data-table
+                       data-default-order="6,desc"
                        data-export
                        data-export-title="Rekap Izin dan Cuti"
                        data-export-message="{{ $status ? 'Filter status: ' . \App\Models\LeaveRequest::STATUSES[$status] : '' }}"
@@ -86,6 +87,7 @@
                             <th class="align-center">Hari Kerja</th>
                             <th class="align-center">Status</th>
                             <th class="align-right" data-no-sort data-no-search data-no-export>Aksi</th>
+                            <th style="display: none;" data-no-search data-no-export>Diajukan</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -126,6 +128,9 @@
                                             </button>
                                         </form>
                                     </div>
+                                </td>
+                                <td style="display: none;" data-order="{{ $leaveRequest->created_at?->format('YmdHis') ?? $leaveRequest->id }}">
+                                    {{ $leaveRequest->created_at?->format('d/m/Y H:i') }}
                                 </td>
                             </tr>
                         @endforeach

@@ -33,7 +33,7 @@ class LeaveRequestController extends Controller
 
         $leaveRequests = LeaveRequest::with(['employee', 'leaveType'])
             ->when($status, fn ($query) => $query->where('status', $status))
-            ->orderByDesc('start_date')
+            ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get();
 

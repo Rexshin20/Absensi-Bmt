@@ -129,7 +129,7 @@
                         <x-icon name="FileChartOutline" size="18" class="mr-1" /> Buat Rekap Bulanan
                     </button>
                     <button type="button" class="btn btn-contained" data-modal-open="checkin-modal">
-                        <x-icon name="CrosshairsGps" size="18" class="mr-1" /> Absen Sekarang
+                        <x-icon name="AlertCircleOutline" size="18" class="mr-1" /> Absen Darurat
                     </button>
                 </div>
             </div>
@@ -175,7 +175,7 @@
                        data-export-title="Rekap Absensi Harian"
                        data-export-message="Tanggal {{ $dateLabel }} — {{ $selectedLocation?->name ?? 'Semua lokasi kantor' }} — batas jam masuk {{ $workStart }} WIB"
                        data-export-filename="absensi-{{ $date }}"
-                       data-empty="Belum ada absen pada tanggal ini. Klik tombol Absen Sekarang untuk mencatat absen."
+                       data-empty="Belum ada absen pada tanggal ini. Klik tombol Absen Darurat untuk mencatat absen."
                        aria-label="daftar absen">
                     <thead>
                         <tr>
@@ -208,7 +208,11 @@
                                     @else
                                         <span class="text-body2">{{ $attendance->officeLocation?->name ?? '—' }}</span>
                                         <span class="text-caption d-block">
-                                            {{ number_format($attendance->distance_m, 0, ',', '.') }} m dari titik kantor
+                                            @if ($attendance->source === 'web')
+                                                {{ $attendance->field_note ?: 'Absen darurat (tanpa GPS)' }}
+                                            @else
+                                                {{ number_format($attendance->distance_m, 0, ',', '.') }} m dari titik kantor
+                                            @endif
                                         </span>
                                     @endif
                                 </td>
@@ -229,7 +233,7 @@
                                             data-type="{{ $attendance->typeLabel() }}"
                                             data-note="{{ $attendance->field_note ?: '—' }}"
                                             data-location="{{ $attendance->locationLabel() }}"
-                                            data-distance="{{ number_format($attendance->distance_m, 0, ',', '.') }} m dari titik kantor"
+                                            data-distance="{{ $attendance->source === 'web' ? 'Tanpa GPS (absen darurat)' : number_format($attendance->distance_m, 0, ',', '.') . ' m dari titik kantor' }}"
                                             data-source="{{ $attendance->sourceLabel() }}"
                                             data-coordinates="{{ number_format($attendance->latitude, 7, '.', ',') }}, {{ number_format($attendance->longitude, 7, '.', ',') }}"
                                             data-photo="{{ $attendance->photoUrl() ?? '' }}">
@@ -244,19 +248,17 @@
         </div>
     </div>
 
-    {{-- Modal absen --}}
+    {{-- Modal absen darurat --}}
     <x-crud-modal id="checkin-modal"
-                  title="Absen Sekarang"
-                  subheader="Lokasi perangkat dipakai untuk memeriksa radius kantor."
+                  title="Absen Darurat"
+                  subheader="Untuk kendala aplikasi/HP. Tanpa GPS dan otomatis tercatat Hadir (tidak terlambat)."
                   :open="$errors->any()">
         <form method="POST" action="{{ route('attendances.check-in') }}" id="checkin-form">
             @csrf
-            <input type="hidden" name="latitude" id="latitude" value="{{ old('latitude') }}">
-            <input type="hidden" name="longitude" id="longitude" value="{{ old('longitude') }}">
 
             <div class="modal-content">
                 <div class="form-control">
-                    <select id="employee_id" name="employee_id" class="input @error('employee_id') input-error @enderror">
+                    <select id="employee_id" name="employee_id" class="input @error('employee_id') input-error @enderror" required>
                         <option value="">Pilih karyawan</option>
                         @foreach ($employees as $employee)
                             <option value="{{ $employee->id }}"
@@ -278,14 +280,25 @@
                     <label class="form-label-float" for="employee_id">Karyawan</label>
                 </div>
 
+                <div class="form-control" style="margin-top: 1rem;">
+                    <input type="text"
+                           id="note"
+                           name="note"
+                           maxlength="255"
+                           value="{{ old('note') }}"
+                           placeholder="Contoh: Aplikasi error / HP kendala"
+                           class="input @error('note') input-error @enderror">
+                    <label class="form-label-float" for="note">Keterangan (opsional)</label>
+                </div>
+
                 <p class="geo-status" id="geo-status">
-                    Jam absen mengikuti waktu server saat tombol ditekan.
+                    Absen darurat tidak membutuhkan GPS dan tidak dihitung terlambat.
                 </p>
             </div>
 
             <div class="modal-actions">
                 <button type="button" class="btn btn-text" data-modal-close>Batal</button>
-                <button type="submit" class="btn btn-contained" id="checkin-submit">Ambil Lokasi & Absen</button>
+                <button type="submit" class="btn btn-contained" id="checkin-submit">Catat Absen Darurat</button>
             </div>
         </form>
     </x-crud-modal>
@@ -576,35 +589,13 @@
             });
 
             var form = document.getElementById('checkin-form');
-            var latitude = document.getElementById('latitude');
-            var longitude = document.getElementById('longitude');
             var status = document.getElementById('geo-status');
             var submitButton = document.getElementById('checkin-submit');
 
-            form.addEventListener('submit', function (event) {
-                event.preventDefault();
-
-                if (!navigator.geolocation) {
-                    status.textContent = 'Browser ini tidak mendukung pengambilan lokasi. Buka lewat aplikasi Android.';
-                    status.classList.add('is-error');
-                    return;
-                }
-
+            form.addEventListener('submit', function () {
                 submitButton.disabled = true;
                 status.classList.remove('is-error');
-                status.textContent = 'Mengambil lokasi perangkat...';
-
-                navigator.geolocation.getCurrentPosition(function (position) {
-                    latitude.value = position.coords.latitude.toFixed(7);
-                    longitude.value = position.coords.longitude.toFixed(7);
-                    form.submit();
-                }, function (error) {
-                    submitButton.disabled = false;
-                    status.classList.add('is-error');
-                    status.textContent = error.code === error.PERMISSION_DENIED
-                        ? 'Izin lokasi ditolak. Aktifkan izin lokasi pada browser lalu coba lagi.'
-                        : 'Lokasi tidak terbaca: ' + (error.message || 'coba lagi.');
-                }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+                status.textContent = 'Menyimpan absen darurat...';
             });
         });
     </script>

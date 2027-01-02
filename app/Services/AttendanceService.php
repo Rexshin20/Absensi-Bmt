@@ -176,16 +176,14 @@ class AttendanceService
         ?CarbonInterface $at = null,
         string $source = 'web',
         string $type = Attendance::TYPE_OFFICE,
-        ?string $fieldNote = null
+        ?string $fieldNote = null,
+        bool $emergency = false
     ): Attendance {
         $at = Carbon::parse($at ?? now());
         $date = $at->toDateString();
         $type = $type === Attendance::TYPE_FIELD ? Attendance::TYPE_FIELD : Attendance::TYPE_OFFICE;
-        $fieldNote = $type === Attendance::TYPE_FIELD
-            && $fieldNote !== null
-            && trim($fieldNote) !== ''
-            ? trim($fieldNote)
-            : null;
+        $noteText = $fieldNote !== null && trim($fieldNote) !== '' ? trim($fieldNote) : null;
+        $fieldNote = ($type === Attendance::TYPE_FIELD || $emergency) ? $noteText : null;
 
         if (! $employee->is_active) {
             throw new CheckInFailed('Karyawan ini sudah tidak aktif.');
@@ -195,7 +193,7 @@ class AttendanceService
             ->filter(fn (OfficeLocation $location) => $location->latitude !== null && $location->longitude !== null)
             ->values();
 
-        if ($locations->isEmpty() && $type === Attendance::TYPE_OFFICE) {
+        if ($locations->isEmpty() && $type === Attendance::TYPE_OFFICE && ! $emergency) {
             throw new CheckInFailed('Lokasi kantor ' . $employee->name . ' belum diatur. Hubungi admin.');
         }
 
@@ -215,8 +213,8 @@ class AttendanceService
         );
 
         if ($workingLocations->isEmpty()) {
-            // Karyawan tanpa kantor tetap boleh dinas luar mengikuti hari kerja global.
-            if ($type === Attendance::TYPE_OFFICE || $locations->isNotEmpty()) {
+            // Karyawan tanpa kantor tetap boleh dinas luar / absen darurat mengikuti hari kerja global.
+            if ($type === Attendance::TYPE_OFFICE && ! $emergency || $locations->isNotEmpty()) {
                 throw new CheckInFailed(self::DAY_NAMES[$today] . ' adalah hari libur kantor.');
             }
 
@@ -228,7 +226,15 @@ class AttendanceService
         $location = null;
         $distance = null;
 
-        if ($type === Attendance::TYPE_OFFICE) {
+        if ($emergency) {
+            // Absen darurat dari web: tanpa cek GPS/radius.
+            $location = $workingLocations->first() ?? $locations->first();
+            $distance = 0;
+            if ($latitude == 0.0 && $longitude == 0.0 && $location) {
+                $latitude = (float) ($location->latitude ?? 0);
+                $longitude = (float) ($location->longitude ?? 0);
+            }
+        } elseif ($type === Attendance::TYPE_OFFICE) {
             $nearest = null;
             $nearestDistance = INF;
             $matched = null;
@@ -289,6 +295,7 @@ class AttendanceService
             $date,
             $type,
             $fieldNote,
+            $emergency,
             $source,
             $distance
         ) {
@@ -339,8 +346,8 @@ class AttendanceService
                 ));
             }
 
-            // Dinas luar tidak pernah dihitung terlambat.
-            $status = $type === Attendance::TYPE_FIELD
+            // Dinas luar dan absen darurat tidak pernah dihitung terlambat.
+            $status = ($type === Attendance::TYPE_FIELD || $emergency)
                 ? 'present'
                 : ($at->format('H:i') > $workStart ? 'late' : 'present');
 

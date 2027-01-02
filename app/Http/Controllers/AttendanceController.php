@@ -90,26 +90,27 @@ class AttendanceController extends Controller
     {
         $validated = $request->validate([
             'employee_id' => ['required', 'integer', 'exists:employees,id'],
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'note' => ['nullable', 'string', 'max:255'],
         ], [
             'employee_id.required' => 'Pilih karyawan yang akan absen.',
             'employee_id.exists' => 'Karyawan tidak ditemukan.',
-            'latitude.required' => 'Lokasi belum terbaca. Aktifkan izin lokasi pada browser.',
-            'longitude.required' => 'Lokasi belum terbaca. Aktifkan izin lokasi pada browser.',
-            'latitude.numeric' => 'Koordinat lokasi tidak valid.',
-            'longitude.numeric' => 'Koordinat lokasi tidak valid.',
+            'note.max' => 'Keterangan maksimal 255 karakter.',
         ]);
 
         $employee = Employee::with(['officeLocation', 'officeLocations'])->findOrFail($validated['employee_id']);
+        $note = trim((string) ($validated['note'] ?? ''));
+        $fieldNote = $note !== '' ? $note : 'Absen darurat via web (tanpa GPS)';
 
         try {
             $attendance = $this->attendanceService->checkIn(
                 $employee,
-                (float) $validated['latitude'],
-                (float) $validated['longitude'],
+                0.0,
+                0.0,
                 now(),
-                'web'
+                'web',
+                Attendance::TYPE_OFFICE,
+                $fieldNote,
+                true
             );
         } catch (CheckInFailed $exception) {
             return redirect()
@@ -120,11 +121,10 @@ class AttendanceController extends Controller
         return redirect()
             ->route('attendances.index', ['date' => $attendance->date->format('Y-m-d')])
             ->with('status', sprintf(
-                '%s absen jam %s — %s (%s m dari titik kantor).',
+                '%s berhasil absen darurat jam %s — %s (tanpa GPS, tidak dihitung terlambat).',
                 $attendance->employee->name,
                 $attendance->check_in_time->format('H:i'),
-                $attendance->statusLabel(),
-                number_format($attendance->distance_m, 0, ',', '.')
+                $attendance->statusLabel()
             ));
     }
 }

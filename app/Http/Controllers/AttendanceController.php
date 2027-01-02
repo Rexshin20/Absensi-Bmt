@@ -90,16 +90,22 @@ class AttendanceController extends Controller
     {
         $validated = $request->validate([
             'employee_id' => ['required', 'integer', 'exists:employees,id'],
+            'date' => ['nullable', 'date'],
             'status' => ['nullable', 'in:present,late'],
             'note' => ['nullable', 'string', 'max:255'],
         ], [
             'employee_id.required' => 'Pilih karyawan yang akan absen.',
             'employee_id.exists' => 'Karyawan tidak ditemukan.',
+            'date.date' => 'Format tanggal absen tidak valid.',
             'status.in' => 'Status kehadiran tidak valid.',
             'note.max' => 'Keterangan maksimal 255 karakter.',
         ]);
 
         $employee = Employee::with(['officeLocation', 'officeLocations'])->findOrFail($validated['employee_id']);
+        $targetDate = ! empty($validated['date'])
+            ? Carbon::parse($validated['date'])->toDateString()
+            : now()->toDateString();
+        $at = Carbon::parse($targetDate . ' ' . now()->format('H:i:s'));
         $statusOverride = $validated['status'] ?? 'present';
         $note = trim((string) ($validated['note'] ?? ''));
         $fieldNote = $note !== '' ? $note : 'Absen darurat via web (tanpa GPS)';
@@ -109,7 +115,7 @@ class AttendanceController extends Controller
                 $employee,
                 0.0,
                 0.0,
-                now(),
+                $at,
                 'web',
                 Attendance::TYPE_OFFICE,
                 $fieldNote,
@@ -118,15 +124,16 @@ class AttendanceController extends Controller
             );
         } catch (CheckInFailed $exception) {
             return redirect()
-                ->route('attendances.index', ['date' => now()->toDateString()])
+                ->route('attendances.index', ['date' => $targetDate])
                 ->with('error', $exception->getMessage());
         }
 
         return redirect()
             ->route('attendances.index', ['date' => $attendance->date->format('Y-m-d')])
             ->with('status', sprintf(
-                '%s berhasil absen darurat jam %s — %s (tanpa GPS).',
+                '%s berhasil absen darurat tanggal %s jam %s — %s (tanpa GPS).',
                 $attendance->employee->name,
+                $attendance->date->format('d/m/Y'),
                 $attendance->check_in_time->format('H:i'),
                 $attendance->statusLabel()
             ));

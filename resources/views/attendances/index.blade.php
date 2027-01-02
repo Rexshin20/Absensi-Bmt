@@ -334,6 +334,16 @@
                 </div>
 
                 <div class="form-control" style="margin-top: 1rem;">
+                    <input type="date"
+                           id="emergency_date"
+                           name="date"
+                           value="{{ old('date', $date) }}"
+                           class="input @error('date') input-error @enderror"
+                           required>
+                    <label class="form-label-float" for="emergency_date">Tanggal absen</label>
+                </div>
+
+                <div class="form-control" style="margin-top: 1rem;">
                     <select id="status" name="status" class="input @error('status') input-error @enderror">
                         <option value="present" @selected(old('status', 'present') === 'present')>Hadir (Tepat Waktu)</option>
                         <option value="late" @selected(old('status') === 'late')>Terlambat</option>

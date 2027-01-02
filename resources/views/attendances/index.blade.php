@@ -44,13 +44,25 @@
         .attendance-detail-trigger:focus-visible { outline: 2px solid var(--primary-main); outline-offset: 2px; }
         .geo-status { margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--text-secondary); }
         .geo-status.is-error { color: var(--error-main); }
+        #checkin-modal .modal-paper, #checkin-modal .modal-content { overflow: visible; }
         .employee-picker { position: relative; }
-        .employee-picker-clear { position: absolute; top: 50%; right: 0.5rem; transform: translateY(-50%); width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--text-secondary); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+        .employee-picker-trigger { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; min-height: 44px; padding: 0.5rem 2.5rem 0.5rem 0.75rem; border: 1px solid var(--divider); border-radius: var(--radius); background: var(--bg-paper); color: var(--text-primary); font-size: 0.875rem; text-align: left; cursor: pointer; transition: border-color 150ms ease, box-shadow 150ms ease; }
+        .employee-picker-trigger:hover { border-color: var(--primary-main); }
+        .employee-picker-trigger:focus, .employee-picker-trigger[aria-expanded="true"] { outline: none; border-color: var(--primary-main); box-shadow: 0 0 0 3px rgba(8, 127, 75, 0.12); }
+        .employee-picker-trigger.input-error { border-color: var(--error-main); }
+        .employee-picker-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .employee-picker-text.is-placeholder { color: var(--text-secondary); }
+        .employee-picker-arrow { position: absolute; top: 50%; right: 0.625rem; transform: translateY(-50%); color: var(--text-secondary); pointer-events: none; transition: transform 150ms ease; display: inline-flex; align-items: center; }
+        .employee-picker.is-open .employee-picker-arrow { transform: translateY(-50%) rotate(180deg); color: var(--primary-main); }
+        .employee-picker-clear { position: absolute; top: 50%; right: 2rem; transform: translateY(-50%); width: 24px; height: 24px; border: 0; border-radius: 50%; background: transparent; color: var(--text-secondary); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; line-height: 1; }
         .employee-picker-clear:hover { background: var(--action-hover); color: var(--text-primary); }
         .employee-picker-clear[hidden] { display: none; }
-        .employee-picker-input { padding-right: 2.25rem; }
-        .employee-picker-list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30; max-height: 220px; overflow-y: auto; margin: 0; padding: 0.25rem; list-style: none; border: 1px solid var(--divider); border-radius: 8px; background: var(--bg-paper); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14); }
-        .employee-picker-list[hidden] { display: none; }
+        .employee-picker-panel { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 60; border: 1px solid var(--divider); border-radius: 8px; background: var(--bg-paper); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16); overflow: hidden; }
+        .employee-picker-panel[hidden] { display: none; }
+        .employee-picker-search-wrap { padding: 0.5rem; border-bottom: 1px solid var(--divider); background: var(--bg-default); }
+        .employee-picker-search { width: 100%; height: 36px; min-height: 36px; padding: 0 0.625rem; border: 1px solid var(--divider); border-radius: 6px; background: var(--bg-paper); color: var(--text-primary); font-size: 0.8125rem; }
+        .employee-picker-search:focus { outline: none; border-color: var(--primary-main); box-shadow: 0 0 0 2px rgba(8, 127, 75, 0.12); }
+        .employee-picker-list { max-height: 220px; overflow-y: auto; margin: 0; padding: 0.25rem; list-style: none; }
         .employee-picker-option { display: flex; flex-direction: column; gap: 0.125rem; width: 100%; padding: 0.5rem 0.625rem; border: 0; border-radius: 6px; background: transparent; text-align: left; cursor: pointer; color: var(--text-primary); }
         .employee-picker-option:hover, .employee-picker-option.is-active { background: var(--action-hover); }
         .employee-picker-option-name { font-size: 0.875rem; font-weight: 500; line-height: 1.3; }
@@ -287,23 +299,36 @@
                 @endphp
                 <div class="form-control employee-picker" id="employee-picker">
                     <input type="hidden" id="employee_id" name="employee_id" value="{{ old('employee_id') }}">
-                    <input type="text"
-                           id="employee_search"
-                           class="input employee-picker-input @error('employee_id') input-error @enderror"
-                           placeholder="Ketik nama karyawan atau lokasi..."
-                           autocomplete="off"
-                           value="{{ $selectedEmployee ? $selectedEmployee['name'] : '' }}"
-                           aria-autocomplete="list"
-                           aria-controls="employee-picker-list"
-                           aria-expanded="false">
-                    <label class="form-label-float" for="employee_search">Cari & pilih karyawan</label>
+                    <button type="button"
+                            id="employee-picker-trigger"
+                            class="employee-picker-trigger @error('employee_id') input-error @enderror"
+                            aria-haspopup="listbox"
+                            aria-expanded="false"
+                            aria-controls="employee-picker-list">
+                        <span class="employee-picker-text {{ $selectedEmployee ? '' : 'is-placeholder' }}" id="employee-picker-text">
+                            {{ $selectedEmployee ? $selectedEmployee['name'] . ' — ' . $selectedEmployee['meta'] : 'Pilih karyawan' }}
+                        </span>
+                    </button>
+                    <label class="form-label-float" for="employee-picker-trigger">Karyawan</label>
                     <button type="button"
                             class="employee-picker-clear"
                             id="employee-picker-clear"
                             aria-label="Hapus pilihan karyawan"
                             title="Hapus pilihan"
                             @if (! $selectedEmployee) hidden @endif>&times;</button>
-                    <ul class="employee-picker-list" id="employee-picker-list" role="listbox" hidden></ul>
+                    <span class="employee-picker-arrow" aria-hidden="true">
+                        <x-icon name="ChevronDown" size="18" />
+                    </span>
+                    <div class="employee-picker-panel" id="employee-picker-panel" hidden>
+                        <div class="employee-picker-search-wrap">
+                            <input type="text"
+                                   id="employee_search"
+                                   class="employee-picker-search"
+                                   placeholder="Cari nama karyawan atau lokasi..."
+                                   autocomplete="off">
+                        </div>
+                        <ul class="employee-picker-list" id="employee-picker-list" role="listbox"></ul>
+                    </div>
                 </div>
 
                 <div class="form-control" style="margin-top: 1rem;">
@@ -616,10 +641,27 @@
 
             var employeeOptions = @json($employeeOptions);
             var picker = document.getElementById('employee-picker');
+            var employeeTrigger = document.getElementById('employee-picker-trigger');
+            var employeeText = document.getElementById('employee-picker-text');
+            var employeePanel = document.getElementById('employee-picker-panel');
             var employeeIdInput = document.getElementById('employee_id');
             var employeeSearch = document.getElementById('employee_search');
             var employeeList = document.getElementById('employee-picker-list');
             var employeeClear = document.getElementById('employee-picker-clear');
+
+            function closeEmployeePicker() {
+                employeePanel.hidden = true;
+                picker.classList.remove('is-open');
+                employeeTrigger.setAttribute('aria-expanded', 'false');
+            }
+
+            function openEmployeePicker() {
+                renderEmployeeList(employeeSearch.value);
+                employeePanel.hidden = false;
+                picker.classList.add('is-open');
+                employeeTrigger.setAttribute('aria-expanded', 'true');
+                setTimeout(function () { employeeSearch.focus(); }, 0);
+            }
 
             function renderEmployeeList(query) {
                 var term = (query || '').trim().toLowerCase();
@@ -637,57 +679,58 @@
                     empty.className = 'employee-picker-empty';
                     empty.textContent = 'Karyawan tidak ditemukan.';
                     employeeList.appendChild(empty);
-                } else {
-                    matches.forEach(function (item) {
-                        var li = document.createElement('li');
-                        var btn = document.createElement('button');
-                        btn.type = 'button';
-                        btn.className = 'employee-picker-option' + (employeeIdInput.value === item.id ? ' is-active' : '');
-                        btn.setAttribute('role', 'option');
-
-                        var name = document.createElement('span');
-                        name.className = 'employee-picker-option-name';
-                        name.textContent = item.name;
-
-                        var meta = document.createElement('span');
-                        meta.className = 'employee-picker-option-meta';
-                        meta.textContent = item.meta;
-
-                        btn.appendChild(name);
-                        btn.appendChild(meta);
-                        btn.addEventListener('click', function () {
-                            employeeIdInput.value = item.id;
-                            employeeSearch.value = item.name;
-                            employeeClear.hidden = false;
-                            employeeList.hidden = true;
-                            employeeSearch.setAttribute('aria-expanded', 'false');
-                            employeeSearch.classList.remove('input-error');
-                        });
-
-                        li.appendChild(btn);
-                        employeeList.appendChild(li);
-                    });
+                    return;
                 }
 
-                employeeList.hidden = false;
-                employeeSearch.setAttribute('aria-expanded', 'true');
+                matches.forEach(function (item) {
+                    var li = document.createElement('li');
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'employee-picker-option' + (employeeIdInput.value === item.id ? ' is-active' : '');
+                    btn.setAttribute('role', 'option');
+
+                    var name = document.createElement('span');
+                    name.className = 'employee-picker-option-name';
+                    name.textContent = item.name;
+
+                    var meta = document.createElement('span');
+                    meta.className = 'employee-picker-option-meta';
+                    meta.textContent = item.meta;
+
+                    btn.appendChild(name);
+                    btn.appendChild(meta);
+                    btn.addEventListener('click', function () {
+                        employeeIdInput.value = item.id;
+                        employeeText.textContent = item.name + ' — ' + item.meta;
+                        employeeText.classList.remove('is-placeholder');
+                        employeeClear.hidden = false;
+                        employeeTrigger.classList.remove('input-error');
+                        employeeSearch.value = '';
+                        closeEmployeePicker();
+                    });
+
+                    li.appendChild(btn);
+                    employeeList.appendChild(li);
+                });
             }
 
-            employeeSearch.addEventListener('focus', function () {
-                renderEmployeeList(employeeIdInput.value ? '' : employeeSearch.value);
+            employeeTrigger.addEventListener('click', function () {
+                if (employeePanel.hidden) {
+                    openEmployeePicker();
+                } else {
+                    closeEmployeePicker();
+                }
             });
 
             employeeSearch.addEventListener('input', function () {
-                employeeIdInput.value = '';
-                employeeClear.hidden = !employeeSearch.value;
                 renderEmployeeList(employeeSearch.value);
             });
 
             employeeSearch.addEventListener('keydown', function (event) {
                 if (event.key === 'Escape') {
-                    employeeList.hidden = true;
-                    employeeSearch.setAttribute('aria-expanded', 'false');
-                } else if (event.key === 'Enter' && !employeeList.hidden && !employeeIdInput.value) {
+                    closeEmployeePicker();
+                    employeeTrigger.focus();
+                } else if (event.key === 'Enter') {
                     var firstOption = employeeList.querySelector('.employee-picker-option');
                     if (firstOption) {
                         event.preventDefault();
@@ -696,18 +739,19 @@
                 }
             });
 
-            employeeClear.addEventListener('click', function () {
+            employeeClear.addEventListener('click', function (event) {
+                event.stopPropagation();
                 employeeIdInput.value = '';
-                employeeSearch.value = '';
+                employeeText.textContent = 'Pilih karyawan';
+                employeeText.classList.add('is-placeholder');
                 employeeClear.hidden = true;
-                employeeSearch.focus();
-                renderEmployeeList('');
+                employeeSearch.value = '';
+                openEmployeePicker();
             });
 
             document.addEventListener('click', function (event) {
                 if (picker && !picker.contains(event.target)) {
-                    employeeList.hidden = true;
-                    employeeSearch.setAttribute('aria-expanded', 'false');
+                    closeEmployeePicker();
                 }
             });
 
@@ -719,10 +763,9 @@
                 if (!employeeIdInput.value) {
                     event.preventDefault();
                     status.classList.add('is-error');
-                    status.textContent = 'Pilih salah satu karyawan dari daftar pencarian terlebih dahulu.';
-                    employeeSearch.classList.add('input-error');
-                    employeeSearch.focus();
-                    renderEmployeeList(employeeSearch.value);
+                    status.textContent = 'Pilih salah satu karyawan dari dropdown terlebih dahulu.';
+                    employeeTrigger.classList.add('input-error');
+                    openEmployeePicker();
                     return;
                 }
 

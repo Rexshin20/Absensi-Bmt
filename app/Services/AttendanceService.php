@@ -177,7 +177,8 @@ class AttendanceService
         string $source = 'web',
         string $type = Attendance::TYPE_OFFICE,
         ?string $fieldNote = null,
-        bool $emergency = false
+        bool $emergency = false,
+        ?string $statusOverride = null
     ): Attendance {
         $at = Carbon::parse($at ?? now());
         $date = $at->toDateString();
@@ -296,6 +297,7 @@ class AttendanceService
             $type,
             $fieldNote,
             $emergency,
+            $statusOverride,
             $source,
             $distance
         ) {
@@ -346,10 +348,16 @@ class AttendanceService
                 ));
             }
 
-            // Dinas luar dan absen darurat tidak pernah dihitung terlambat.
-            $status = ($type === Attendance::TYPE_FIELD || $emergency)
-                ? 'present'
-                : ($at->format('H:i') > $workStart ? 'late' : 'present');
+            // Dinas luar selalu Hadir. Absen darurat memakai pilihan admin (default Hadir).
+            if ($type === Attendance::TYPE_FIELD) {
+                $status = 'present';
+            } elseif ($emergency) {
+                $status = in_array($statusOverride, ['present', 'late'], true)
+                    ? $statusOverride
+                    : 'present';
+            } else {
+                $status = $at->format('H:i') > $workStart ? 'late' : 'present';
+            }
 
             $locationName = $type === Attendance::TYPE_FIELD
                 ? $this->geocoder->placeName($latitude, $longitude)

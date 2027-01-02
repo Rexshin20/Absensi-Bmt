@@ -277,7 +277,7 @@
     {{-- Modal absen darurat --}}
     <x-crud-modal id="checkin-modal"
                   title="Absen Darurat"
-                  subheader="Untuk kendala aplikasi/HP. Tanpa GPS dan otomatis tercatat Hadir (tidak terlambat)."
+                  subheader="Untuk kendala aplikasi/HP. Tanpa GPS — pilih status Hadir atau Terlambat."
                   :open="$errors->any()">
         <form method="POST" action="{{ route('attendances.check-in') }}" id="checkin-form">
             @csrf
@@ -334,6 +334,14 @@
                 </div>
 
                 <div class="form-control" style="margin-top: 1rem;">
+                    <select id="status" name="status" class="input @error('status') input-error @enderror">
+                        <option value="present" @selected(old('status', 'present') === 'present')>Hadir (Tepat Waktu)</option>
+                        <option value="late" @selected(old('status') === 'late')>Terlambat</option>
+                    </select>
+                    <label class="form-label-float" for="status">Status kehadiran</label>
+                </div>
+
+                <div class="form-control" style="margin-top: 1rem;">
                     <input type="text"
                            id="note"
                            name="note"
@@ -345,7 +353,7 @@
                 </div>
 
                 <p class="geo-status" id="geo-status">
-                    Absen darurat tidak membutuhkan GPS dan tidak dihitung terlambat.
+                    Absen darurat tidak membutuhkan GPS. Hasil export mengikuti status yang dipilih.
                 </p>
             </div>
 

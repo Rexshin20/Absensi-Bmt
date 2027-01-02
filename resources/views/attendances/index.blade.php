@@ -46,6 +46,8 @@
         .geo-status.is-error { color: var(--error-main); }
         #checkin-modal .modal-paper, #checkin-modal .modal-content { overflow: visible; }
         .employee-picker { position: relative; }
+        .employee-picker .form-label-float { position: absolute; top: 0; left: 0.625rem; z-index: 2; padding: 0 0.25rem; transform: translateY(-50%); background: var(--bg-paper); color: var(--text-secondary); font-size: 0.75rem; line-height: 1; pointer-events: none; }
+        .employee-picker.is-open .form-label-float { color: var(--primary-main); }
         .employee-picker-trigger { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; min-height: 44px; padding: 0.5rem 2.5rem 0.5rem 0.75rem; border: 1px solid var(--divider); border-radius: var(--radius); background: var(--bg-paper); color: var(--text-primary); font-size: 0.875rem; text-align: left; cursor: pointer; transition: border-color 150ms ease, box-shadow 150ms ease; }
         .employee-picker-trigger:hover { border-color: var(--primary-main); }
         .employee-picker-trigger:focus, .employee-picker-trigger[aria-expanded="true"] { outline: none; border-color: var(--primary-main); box-shadow: 0 0 0 3px rgba(8, 127, 75, 0.12); }
